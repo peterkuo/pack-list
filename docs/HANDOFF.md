@@ -66,3 +66,11 @@ node tools/preview.mjs
 
 - Beta 期僅 `en` + `zh-TW` 具備完整品項與生成器翻譯；移除 `Beta` 轉正前須補齊其餘 16 語系品項庫並通過 5 角色 Persona QA。
 - 下一步：交由常駐窗口「GH 發布員」依序執行 `gh repo create`、推送 `main`、啟用 Pages、線上驗收與投遞 `directory-queue`。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-27T10:06:13.123Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/pack-list（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/pack-list/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs pack-list --sync --queue` 投遞至 `webApps` 待合批收錄。
