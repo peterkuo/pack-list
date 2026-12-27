@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#2f5d4e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="PackList">
+  <meta name="description" content="PackList — generate a checkable packing list by days, climate and activities with live weight totals and offline JSON templates. Zero login, zero ads.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="PackList">
+  <meta property="og:description" content="Generate a checkable packing list by days, climate and activities with live weight totals and offline JSON templates.">
+  <title>PackList</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./catalog-data.js"></script>
+  <script defer src="./i18n.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="7" width="18" height="13" rx="2.5"></rect>
+            <path d="M8.5 7V5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v2"></path>
+            <path d="m8.5 13.5 2.4 2.4 4.6-4.8"></path>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <strong id="appTitle">PackList</strong>
+          <span class="meta-line" dir="ltr">
+            <small id="version"></small>
+            <span class="meta-dot" aria-hidden="true">·</span>
+            <small id="byline">by TaiOne</small>
+          </span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <nav class="mobile-tabs" role="tablist" aria-label="Workspace sections">
+      <button id="tabList" type="button" role="tab" aria-selected="true" aria-controls="panelList" class="tab-btn active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m9 11 2 2 4-4"></path><rect x="3" y="4" width="18" height="16" rx="2.5"></rect>
+        </svg>
+        <span data-i18n="tabList">Checklist</span>
+      </button>
+      <button id="tabPlan" type="button" role="tab" aria-selected="false" aria-controls="panelPlan" class="tab-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 7a2 2 0 1 0 4 0 2 2 0 0 0-4 0ZM8 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0Z"></path>
+        </svg>
+        <span data-i18n="tabPlan">Trip Setup</span>
+      </button>
+      <button id="tabTemplates" type="button" role="tab" aria-selected="false" aria-controls="panelTemplates" class="tab-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+        </svg>
+        <span data-i18n="tabTemplates">Templates</span>
+      </button>
+    </nav>
+
+    <main class="workspace" data-mobile-tab="list">
+      <aside class="side-rail">
+        <section id="panelPlan" class="card plan-card" aria-labelledby="planHeading">
+          <div class="card-head">
+            <h2 id="planHeading" data-i18n="tabPlan">Trip Setup</h2>
+            <div class="unit-switch" role="group" aria-label="Weight unit">
+              <button id="unitKg" type="button" class="unit-btn active" aria-pressed="true">kg</button>
+              <button id="unitLb" type="button" class="unit-btn" aria-pressed="false">lb</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="tripName" data-i18n="tripNameLabel">Trip name</label>
+            <input id="tripName" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Kyoto Spring Trip">
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="tripDays" data-i18n="daysLabel">Duration</label>
+              <span id="nightsPreview" class="field-meta">3 nights</span>
+            </div>
+            <div class="stepper">
+              <button id="daysMinus" type="button" class="step-btn" aria-label="Decrease days">−</button>
+              <input id="tripDays" type="number" min="1" max="30" step="1" inputmode="numeric" value="4">
+              <span class="step-suffix" data-i18n="daysUnit">days</span>
+              <button id="daysPlus" type="button" class="step-btn" aria-label="Increase days">+</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="label-text" data-i18n="climateLabel">Climate</span>
+            <div id="climateGroup" class="pill-grid two-col" role="radiogroup" aria-label="Climate"></div>
+          </div>
+
+          <div class="field">
+            <span class="label-text" data-i18n="optionsLabel">Conditions</span>
+            <div class="toggle-grid">
+              <button id="optRain" type="button" class="toggle-chip" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 14.5A4.5 4.5 0 0 1 8.5 10h.3A6 6 0 0 1 20 12.5a3.5 3.5 0 0 1-1.5 2.9"></path><path d="m9 17-1 3M13 17l-1 3M17 17l-1 3"></path>
+                </svg>
+                <span data-i18n="optRain">Rain likely</span>
+              </button>
+              <button id="optLaundry" type="button" class="toggle-chip" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="4" y="3" width="16" height="18" rx="2"></rect><circle cx="12" cy="13" r="4"></circle><path d="M8 7h.01M12 7h4"></path>
+                </svg>
+                <span data-i18n="optLaundry">Laundry access</span>
+              </button>
+              <button id="optIntl" type="button" class="toggle-chip" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path>
+                </svg>
+                <span data-i18n="optIntl">International</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="label-text" data-i18n="activitiesLabel">Activities</span>
+            <div id="activityGroup" class="pill-grid two-col"></div>
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="bagLimitInput" data-i18n="bagLimitLabel">Bag weight limit</label>
+              <span id="bagLimitDisplay" class="field-meta num">7.0 kg</span>
+            </div>
+            <div class="bag-presets" id="bagPresets"></div>
+            <div class="custom-limit-row">
+              <span class="small-label" data-i18n="customLimitLabel">Custom limit</span>
+              <input id="bagLimitInput" type="number" min="1" max="100" step="0.5" inputmode="decimal" value="7">
+              <span id="bagLimitUnit" class="small-unit">kg</span>
+            </div>
+          </div>
+
+          <button id="generateBtn" type="button" class="btn-primary full-width">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"></path><path d="M21 3v6h-6"></path>
+            </svg>
+            <span data-i18n="generateBtn">Generate Packing List</span>
+          </button>
+          <p class="helper-note" data-i18n="generateKeepNote">Custom items you added are preserved when regenerating.</p>
+        </section>
+
+        <section id="panelTemplates" class="card templates-card" aria-labelledby="tplHeading">
+          <h2 id="tplHeading" data-i18n="templatesTitle">Saved Templates</h2>
+          <form id="saveTemplateForm" class="inline-form">
+            <input id="templateNameInput" type="text" maxlength="60" autocomplete="off" placeholder="Template name">
+            <button type="submit" class="btn-secondary" data-i18n="saveBtn">Save</button>
+          </form>
+          <div id="savedTemplatesList" class="tpl-list"></div>
+
+          <div class="divider"></div>
+          <h3 class="subhead" data-i18n="starterTitle">Quick Starter Templates</h3>
+          <div id="starterTemplatesList" class="tpl-list"></div>
+
+          <div class="divider"></div>
+          <h3 class="subhead" data-i18n="backupTitle">Backup &amp; Restore (JSON)</h3>
+          <p class="helper-note" data-i18n="backupDesc">Everything stays on your device with zero login. Export a JSON backup to move between phone and laptop.</p>
+          <div class="backup-actions">
+            <button id="exportBackupBtn" type="button" class="btn-secondary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span data-i18n="exportBackupBtn">Export JSON backup</span>
+            </button>
+            <button id="importBackupBtn" type="button" class="btn-secondary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              <span data-i18n="importBackupBtn">Import JSON / template</span>
+            </button>
+            <input id="importFileInput" type="file" accept=".json,application/json" hidden>
+          </div>
+
+          <div class="pwa-tip">
+            <strong data-i18n="pwaCardTitle">Use Like a Native App</strong>
+            <p data-i18n="pwaCardBody">Offline ready: on iPhone/iPad Safari tap Share → Add to Home Screen; on Android Chrome tap ⋮ → Install app.</p>
+            <button id="openInstallHelp" type="button" class="text-link" data-i18n="openHelpInstall">Install &amp; offline guide</button>
+          </div>
+        </section>
+      </aside>
+
+      <section id="panelList" class="list-column" aria-labelledby="activeTripTitle">
+        <div class="card summary-card">
+          <div class="summary-top">
+            <div class="trip-heading">
+              <h1 id="activeTripTitle">Tokyo Autumn Weekend</h1>
+              <p id="activeTripMeta" class="trip-meta"></p>
+            </div>
+            <div class="summary-cta">
+              <button id="quickEditTrip" type="button" class="btn-secondary mobile-only-btn" data-i18n="customizeTrip">Edit Trip</button>
+              <button id="shareBtn" type="button" class="btn-secondary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle>
+                  <line x1="8.6" y1="13.5" x2="15.4" y2="17.5"></line><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"></line>
+                </svg>
+                <span data-i18n="shareBtn">Share list</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="metric-label" data-i18n="itemsLabel">items packed</div>
+              <div class="metric-value num"><span id="packedCount">0</span><span class="metric-denom"> / <span id="totalCount">0</span></span></div>
+              <div class="bar-track" aria-hidden="true"><div id="itemsBar" class="bar-fill"></div></div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label-row">
+                <span class="metric-label" data-i18n="plannedWeightLabel">Planned</span>
+                <span id="limitStatus" class="limit-status num"></span>
+              </div>
+              <div class="metric-value num"><span id="totalWeight">0.0 kg</span><span class="metric-denom"> / <span id="summaryLimit">7.0 kg</span></span></div>
+              <div class="bar-track" aria-hidden="true"><div id="weightBar" class="bar-fill"></div></div>
+            </div>
+          </div>
+
+          <div class="weight-breakdown num">
+            <span class="wb-chip"><span class="wb-dot packed-dot"></span><span data-i18n="packedWeightLabel">Packed</span>: <strong id="packedWeight">0.0 kg</strong></span>
+            <span class="wb-chip"><span class="wb-dot carry-dot"></span><span data-i18n="carryOnWeightLabel">Carry-on</span>: <strong id="carryOnWeight">0.0 kg</strong></span>
+            <span class="wb-chip"><span class="wb-dot checked-dot"></span><span data-i18n="checkedWeightLabel">Checked bag</span>: <strong id="checkedWeight">0.0 kg</strong></span>
+          </div>
+        </div>
+
+        <div class="card toolbar-card">
+          <div class="toolbar-top">
+            <div id="filterGroup" class="filter-pills" role="group" aria-label="Filter items"></div>
+            <div class="search-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path>
+              </svg>
+              <input id="searchInput" type="search" autocomplete="off" placeholder="Search items…">
+              <button id="clearSearchBtn" type="button" class="clear-search" aria-label="Clear search" hidden>×</button>
+            </div>
+          </div>
+
+          <form id="addItemForm" class="add-item-form">
+            <input id="newItemName" type="text" maxlength="80" autocomplete="off" placeholder="Quick add item" class="add-name">
+            <select id="newItemCat" aria-label="Category"></select>
+            <div class="add-num-group">
+              <input id="newItemWeight" type="number" min="0" max="50000" step="10" inputmode="numeric" placeholder="g" class="add-wt" aria-label="Unit weight">
+              <span id="newItemUnitLabel" class="add-unit">g</span>
+            </div>
+            <input id="newItemQty" type="number" min="1" max="99" step="1" inputmode="numeric" value="1" class="add-qty" aria-label="Quantity">
+            <button id="newItemCarry" type="button" class="toggle-chip compact" aria-pressed="true" data-i18n="addItemCarryOn">Carry-on</button>
+            <button type="submit" class="btn-primary compact-primary" data-i18n="addItemBtn">Add</button>
+          </form>
+
+          <div class="bulk-row">
+            <button id="copyListBtn" type="button" class="ghost-btn" data-i18n="copyBtn">Copy text</button>
+            <button id="checkAllBtn" type="button" class="ghost-btn" data-i18n="checkAll">Check all</button>
+            <button id="uncheckAllBtn" type="button" class="ghost-btn" data-i18n="uncheckAll">Uncheck all</button>
+            <button id="resetSampleBtn" type="button" class="ghost-btn" data-i18n="resetSample">Load sample</button>
+          </div>
+        </div>
+
+        <div id="checklistContainer" class="checklist-container"></div>
+        <div id="emptyState" class="card empty-state" hidden></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <p class="beta-callout" data-i18n="betaNote">Beta build: packing checklist &amp; generator are in English and Traditional Chinese. Full 18-language catalog will follow in v1.</p>
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="pack-list.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=pack-list&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndoBtn" type="button" class="toast-undo" hidden>Undo</button>
+  </div>
+</body>
+</html>
