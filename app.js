@@ -257,7 +257,7 @@
     try {
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) return [];
-      return parsed.slice(0, 60).map(t => sanitizeTemplate(t, activeShellLang())).filter(Boolean);
+      return parsed.map(t => sanitizeTemplate(t, activeShellLang())).filter(Boolean);
     } catch {
       return [];
     }
@@ -274,12 +274,142 @@
 
   window.isEditingItem = () => editingItemId !== null;
 
-  function persistState() {
-    safeSet(STATE_KEY, JSON.stringify(state));
+  // Compare only fields this tab actually edited. IDs distinguish equal prices
+  // and equal names. A row removed elsewhere stays removed on unrelated saves.
+  function mergeChanges(base, edited, latest, decide) {
+    const equal = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+    function merge(a, b, c, path) {
+      if (equal(a,b) || equal(b,c)) return c;
+      if (equal(a,c)) return b;
+      if ([a,b,c].every(v => v && typeof v === 'object' && !Array.isArray(v))) {
+        const output = { ...c };
+        for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+          if (k === '__proto__') continue;
+          const value = merge(a[k], b[k], c[k], path + '.' + k);
+          if (value === undefined) delete output[k];
+          else output[k] = value;
+        }
+        return output;
+      }
+      if ([a,b,c].every(v => Array.isArray(v) && v.every(r => r && r.id))) {
+        const index = rows => new Map(rows.map(r => [r.id, r]));
+        const old = index(a), local = index(b), result = index(c);
+        for (const id of new Set([...old.keys(), ...local.keys()])) {
+          const row = merge(old.get(id), local.get(id), result.get(id), path + '/' + id);
+          if (row === undefined) result.delete(id);
+          else result.set(id, row);
+        }
+        return [...result.values()];
+      }
+      return decide(path, c, b) ? b : c;
+    }
+    return merge(base, edited, latest, '');
   }
-  function persistTemplates() {
-    safeSet(TPL_KEY, JSON.stringify(templates));
+
+  function copyState(value) { return JSON.parse(JSON.stringify(value)); }
+
+  function chooseChange(field, other, mine) {
+    const modal = el('storageConflict');
+    el('changeQuestion').textContent = messages[activeShellLang()].otherTab;
+    el('changeField').textContent = field;
+    el('keepStored').textContent = '✕  ' + (JSON.stringify(other) || '∅');
+    el('keepMine').textContent = '✓  ' + (JSON.stringify(mine) || '∅');
+    modal.returnValue = '';
+    return new Promise(resolve => {
+      modal.addEventListener('close', () => resolve(modal.returnValue === 'mine'), { once: true });
+      modal.showModal();
+    });
   }
+
+  function makeWriter(key, initial, decode, apply, empty, fits) {
+    let cursor = copyState(initial);
+    let pending = 0;
+    let saved = false;
+    try { saved = localStorage.getItem(key) !== null; } catch {}
+    // Different renderer processes can see cached storage even when the
+    // writer lock has changed hands. Detect sibling commits by revision.
+    let last = null;
+    window.addEventListener('storage', reconcile);
+    function reconcile(event) {
+      if (event.key !== key && event.key !== null) return;
+      if (!event.newValue) { last = null; return; }
+      if (!last || event.newValue !== localStorage.getItem(key)) return;
+      if (pending) {
+        setTimeout(() => reconcile(event), 35);
+        return;
+      }
+      try {
+        const incoming = JSON.parse(event.newValue);
+        const own = last;
+        last = null;
+        if (incoming.revision && incoming.revision !== own.id && incoming.parent === own.parent) {
+          writeChange(own.next, own.base);
+        }
+      } catch { /* Ignore malformed records from earlier versions. */ }
+    }
+    function writeChange(value, undoFrom) {
+      const base = undoFrom || cursor;
+      const next = copyState(value);
+      cursor = next;
+      pending++;
+      async function commitChange() {
+        let accepted = next;
+        try {
+          // Yield to pending storage notifications before reading the shared record.
+          await new Promise(resolve => setTimeout(resolve, 12));
+          const raw = localStorage.getItem(key);
+          const current = raw ? decode(JSON.parse(raw)) : (saved ? empty() : base);
+          const choices = new Map();
+          for (;;) {
+            let question;
+            accepted = mergeChanges(base, next, current || base, (field, other, mine) => {
+              if (!choices.has(field)) question ??= [field, other, mine];
+              return choices.get(field);
+            });
+            if (!question) break;
+            choices.set(question[0], await chooseChange(...question));
+          }
+          if (!fits(accepted)) {
+            accepted = current || base;
+            showToast(isZhUi() ? '每份清單上限為 400 件' : 'Up to 400 items per checklist');
+          } else {
+            let stored = accepted;
+            if (!Array.isArray(accepted)) {
+              const parent = raw && JSON.parse(raw)?.revision || '';
+              const id = Date.now().toString(36) + Math.random().toString(36).slice(2);
+              last = { parent, id, base, next };
+              stored = { ...accepted, parent, revision: id };
+            }
+            localStorage.setItem(key, JSON.stringify(stored));
+            await new Promise(resolve => setTimeout(resolve, 12));
+            saved = true;
+          }
+        } catch {
+          showToast(isZhUi() ? '無法保存，請先匯出備份再離開。' : 'Save failed. Export a backup before leaving.', null, 7000);
+        }
+        if (--pending === 0 && JSON.stringify(next) !== JSON.stringify(accepted)) {
+          cursor = copyState(accepted);
+          apply(accepted);
+        }
+      }
+      if (navigator.locks?.request) navigator.locks.request(key, commitChange).catch(() => {
+        if (pending > 0) commitChange();
+      });
+      else commitChange();
+    }
+    return writeChange;
+  }
+
+  const saveTrip = makeWriter(STATE_KEY, state, raw => sanitizeState(raw, activeShellLang()), incoming => {
+    state = incoming;
+    renderAll();
+  }, () => buildStarterState(PACK_STARTER_TEMPLATES[0], activeShellLang()), row => row.items.length <= 400);
+  const saveTemplates = makeWriter(TPL_KEY, templates, loadTemplates, incoming => {
+    templates = incoming;
+    renderTemplates();
+  }, () => [], Array.isArray);
+  function persistState(from) { saveTrip(state, from); }
+  function persistTemplates(from) { saveTemplates(templates, from); }
 
   function showToast(message, undoHandler = null, durationMs = 2600) {
     const toast = el('toast');
@@ -328,12 +458,13 @@
     };
   }
   function makeUndoRestore(snap) {
+    const applied = captureSnapshot();
     return () => {
       state = snap.state;
       templates = snap.templates;
       editingItemId = null;
-      persistState();
-      persistTemplates();
+      persistState(applied.state);
+      persistTemplates(applied.templates);
       renderAll();
     };
   }
@@ -344,7 +475,12 @@
     if (state.unit === 'lb') {
       return (g / GRAMS_PER_LB).toFixed(2) + ' lb';
     }
-    return (g / 1000).toFixed(2) + ' kg';
+    return (Math.round(g / 10) / 100).toFixed(2) + ' kg';
+  }
+  function formatDifference(grams) {
+    if (grams < 10) return grams + ' g';
+    const precise = grams % 10 || state.unit === 'lb' ? ' (' + grams + ' g)' : '';
+    return formatMajorWeight(grams) + precise;
   }
   function formatItemWeight(grams) {
     const g = Math.max(0, Number(grams) || 0);
@@ -355,11 +491,11 @@
       return (g / GRAMS_PER_LB).toFixed(2) + ' lb';
     }
     if (g < 1000) return Math.round(g) + ' g';
-    return (g / 1000).toFixed(2) + ' kg';
+    return (Math.round(g / 10) / 100).toFixed(2) + ' kg';
   }
   function formatLimitInput(grams) {
-    if (state.unit === 'lb') return Number((grams / GRAMS_PER_LB).toFixed(1));
-    return Number((grams / 1000).toFixed(1));
+    if (state.unit === 'lb') return Number((grams / GRAMS_PER_LB).toFixed(3));
+    return Number((grams / 1000).toFixed(3));
   }
   function unitToGrams(value) {
     const num = Number(value);
@@ -539,6 +675,10 @@
     el('bagLimitInput').value = String(formatLimitInput(t.bagLimitG));
     el('bagLimitUnit').textContent = state.unit;
     el('newItemUnitLabel').textContent = state.unit === 'lb' ? 'oz' : 'g';
+    el('newItemWeight').step = state.unit === 'lb' ? '0.1' : '1';
+    el('newItemWeight').inputMode = state.unit === 'lb' ? 'decimal' : 'numeric';
+    el('bagLimitInput').max = state.unit === 'lb' ? '220.462' : '100';
+    el('bagLimitInput').min = state.unit === 'lb' ? '1.102' : '0.5';
     el('newItemWeight').placeholder = state.unit === 'lb' ? 'oz' : 'g';
 
     const catSelect = el('newItemCat');
@@ -592,10 +732,10 @@
 
     const status = el('limitStatus');
     if (diffG < 0) {
-      status.textContent = ui.overLimit + ' ' + formatMajorWeight(-diffG);
+      status.textContent = ui.overLimit + ' ' + formatDifference(-diffG);
       status.classList.add('over');
     } else {
-      status.textContent = ui.underLimit + ' ' + formatMajorWeight(diffG);
+      status.textContent = ui.underLimit + ' ' + formatDifference(diffG);
       status.classList.remove('over');
     }
   }
@@ -660,11 +800,12 @@
     wtInput.type = 'number';
     wtInput.min = '0';
     wtInput.max = '50000';
-    wtInput.step = state.unit === 'lb' ? '0.5' : '10';
+    wtInput.step = state.unit === 'lb' ? '0.1' : '1';
     wtInput.inputMode = 'decimal';
     wtInput.value = state.unit === 'lb'
       ? String(Number((item.weightG / GRAMS_PER_OZ).toFixed(1)))
       : String(item.weightG);
+    wtInput.defaultValue = wtInput.value;
     wtInput.placeholder = state.unit === 'lb' ? 'oz' : 'g';
     wtInput.setAttribute('aria-label', ui.addItemWeight + ' (' + (state.unit === 'lb' ? 'oz' : 'g') + ')');
 
@@ -702,7 +843,7 @@
       if (nextNote !== item.note) item.noteCustomized = true;
       item.name = nextName;
       item.category = PACK_CATEGORIES.includes(catSel.value) ? catSel.value : item.category;
-      item.weightG = clampInt(unitToGrams(wtInput.value), 0, 50000, item.weightG);
+      if (wtInput.value !== wtInput.defaultValue) item.weightG = clampInt(unitToGrams(wtInput.value), 0, 50000, item.weightG);
       item.note = nextNote;
       editingItemId = null;
       persistState();
@@ -1151,6 +1292,7 @@
     newItemCarryOn = !newItemCarryOn;
     el('newItemCarry').setAttribute('aria-pressed', String(newItemCarryOn));
   };
+  el('itemActions').open = !matchMedia('(max-width: 820px)').matches;
   el('addItemForm').onsubmit = event => {
     event.preventDefault();
     const ui = activeUi();
@@ -1302,7 +1444,6 @@
       items: JSON.parse(JSON.stringify(state.items))
     };
     templates.unshift(tpl);
-    if (templates.length > 60) templates.length = 60;
     el('templateNameInput').value = '';
     persistTemplates();
     renderTemplates();
@@ -1332,13 +1473,15 @@
       const text = await file.text();
       if (text.length > 2 * 1024 * 1024) throw Error('Too large');
       const data = JSON.parse(text);
+      if ([data?.state, data?.template, data, ...(Array.isArray(data?.templates) ? data.templates : [])]
+        .some(row => row?.items?.length > 400)) throw Error('Too many items');
       if (data && data.type === 'pack-list-backup' && data.state) {
         const cleanState = sanitizeState(data.state, activeShellLang());
         if (!cleanState) throw Error('Invalid state');
         const snap = captureSnapshot();
         state = cleanState;
         if (Array.isArray(data.templates)) {
-          templates = data.templates.slice(0, 60).map(t => sanitizeTemplate(t, activeShellLang())).filter(Boolean);
+          templates = data.templates.map(t => sanitizeTemplate(t, activeShellLang())).filter(Boolean);
         }
         editingItemId = null;
         persistState();
@@ -1351,8 +1494,8 @@
       const tpl = sanitizeTemplate(candidate, activeShellLang());
       if (!tpl) throw Error('Invalid template');
       const snap = captureSnapshot();
+      if (templates.some(row => row.id === tpl.id)) tpl.id = uid('tpl');
       templates.unshift(tpl);
-      if (templates.length > 60) templates.length = 60;
       state = {
         schema: 1,
         unit: tpl.unit || state.unit,

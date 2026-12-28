@@ -1072,7 +1072,8 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; }
   display: none;
 }
 .toast-undo {
-  min-height: 32px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 2px 10px;
   border: 1px solid rgba(255, 255, 255, 0.45);
   border-radius: 999px;
@@ -1133,6 +1134,29 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; }
     scroll-behavior: auto !important;
   }
 }
+
+dialog #language { width: auto; max-width: 100%; min-height: 44px; margin: 8px 0; }
+@media (max-width: 600px) { :root { --top-gap: 10px; } }
+#storageConflict { max-width: min(90vw, 32rem); overflow-wrap: anywhere; }
+#storageConflict button { width: 100%; min-height: 44px; margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+#itemActions summary {
+  min-height: 44px;
+  padding: 11px 12px;
+  cursor: pointer;
+  color: var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+}
+#itemActions[open] summary, #addItemForm { margin-bottom: 10px; }
+.row-icon-btn, .qty-btn { min-width: 44px; min-height: 44px; }
+@media (min-width: 350px) and (max-width: 480px) {
+  .metrics-grid { grid-template-columns: 1fr 1.75fr; gap: 6px; }
+  .metric-box { padding: 8px; min-width: 0; }
+  .metric-value { font-size: 1.08rem; }
+  .metric-label-row { gap: 2px; }
+  .metric-denom { font-size: .81rem; }
+  .toolbar-card { gap: 6px; }
+}
 </style>
 </head>
 <body>
@@ -1156,7 +1180,6 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; }
         </div>
       </div>
       <div class="header-actions">
-        <select id="language" aria-label="Language"></select>
         <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
@@ -1253,7 +1276,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; }
             <div class="bag-presets" id="bagPresets"></div>
             <div class="custom-limit-row">
               <span class="small-label" data-i18n="customLimitLabel">Custom limit</span>
-              <input id="bagLimitInput" type="number" min="1" max="100" step="0.5" inputmode="decimal" value="7">
+              <input id="bagLimitInput" type="number" min="0.5" max="100" step="0.001" inputmode="decimal" value="7">
               <span id="bagLimitUnit" class="small-unit">kg</span>
             </div>
           </div>
@@ -1360,24 +1383,27 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; }
             </div>
           </div>
 
-          <form id="addItemForm" class="add-item-form">
-            <input id="newItemName" type="text" maxlength="80" autocomplete="off" placeholder="Quick add item" class="add-name">
-            <select id="newItemCat" aria-label="Category"></select>
-            <div class="add-num-group">
-              <input id="newItemWeight" type="number" min="0" max="50000" step="10" inputmode="numeric" placeholder="g" class="add-wt" aria-label="Unit weight">
-              <span id="newItemUnitLabel" class="add-unit">g</span>
-            </div>
-            <input id="newItemQty" type="number" min="1" max="99" step="1" inputmode="numeric" value="1" class="add-qty" aria-label="Quantity">
-            <button id="newItemCarry" type="button" class="toggle-chip compact" aria-pressed="true" data-i18n="addItemCarryOn">Carry-on</button>
-            <button type="submit" class="btn-primary compact-primary" data-i18n="addItemBtn">Add</button>
-          </form>
+          <details id="itemActions">
+            <summary><span data-i18n="addItemBtn">Add</span> · <span data-i18n="copyBtn">Copy text</span></summary>
+            <form id="addItemForm" class="add-item-form">
+              <input id="newItemName" type="text" maxlength="80" autocomplete="off" placeholder="Quick add item" class="add-name">
+              <select id="newItemCat" aria-label="Category"></select>
+              <div class="add-num-group">
+                <input id="newItemWeight" type="number" min="0" max="50000" step="1" inputmode="numeric" placeholder="g" class="add-wt" aria-label="Unit weight">
+                <span id="newItemUnitLabel" class="add-unit">g</span>
+              </div>
+              <input id="newItemQty" type="number" min="1" max="99" step="1" inputmode="numeric" value="1" class="add-qty" aria-label="Quantity">
+              <button id="newItemCarry" type="button" class="toggle-chip compact" aria-pressed="true" data-i18n="addItemCarryOn">Carry-on</button>
+              <button type="submit" class="btn-primary compact-primary" data-i18n="addItemBtn">Add</button>
+            </form>
 
-          <div class="bulk-row">
-            <button id="copyListBtn" type="button" class="ghost-btn" data-i18n="copyBtn">Copy text</button>
-            <button id="checkAllBtn" type="button" class="ghost-btn" data-i18n="checkAll">Check all</button>
-            <button id="uncheckAllBtn" type="button" class="ghost-btn" data-i18n="uncheckAll">Uncheck all</button>
-            <button id="resetSampleBtn" type="button" class="ghost-btn" data-i18n="resetSample">Load sample</button>
-          </div>
+            <div class="bulk-row">
+              <button id="copyListBtn" type="button" class="ghost-btn" data-i18n="copyBtn">Copy text</button>
+              <button id="checkAllBtn" type="button" class="ghost-btn" data-i18n="checkAll">Check all</button>
+              <button id="uncheckAllBtn" type="button" class="ghost-btn" data-i18n="uncheckAll">Uncheck all</button>
+              <button id="resetSampleBtn" type="button" class="ghost-btn" data-i18n="resetSample">Load sample</button>
+            </div>
+          </details>
         </div>
 
         <div id="checklistContainer" class="checklist-container"></div>
@@ -1391,12 +1417,14 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; }
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" class="icon-btn" aria-label="Close">×</button>
     </form>
+      <select id="language" aria-label="Language"></select>
     <p class="beta-callout" data-i18n="betaNote">Beta build: packing checklist &amp; generator are in English and Traditional Chinese. Full 18-language catalog will follow in v1.</p>
     <p data-text="fixedVersion"></p>
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=pack-list&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps</a>
+          <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=pack-list&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
 
 Copyright (c) 2026 TaiOne
@@ -1426,8 +1454,16 @@ SOFTWARE.</pre></details>
     <span id="toastText"></span>
     <button id="toastUndoBtn" type="button" class="toast-undo" hidden>Undo</button>
   </div>
+  <dialog id="storageConflict" aria-labelledby="changeQuestion">
+    <form method="dialog">
+      <h2 id="changeQuestion"></h2>
+      <p id="changeField" dir="auto"></p>
+      <button type="submit" value="other" id="keepStored" autofocus></button>
+      <button type="submit" value="mine" id="keepMine"></button>
+    </form>
+  </dialog>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1456,6 +1492,8 @@ const messages = {
     "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
     "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
     "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "otherTab": "Another tab changed this entry. Use your edit?",
+    "moreApps": "More apps",
     "feedback": "Report issue / suggestion / wish",
     "clear": "Clear",
     "checkUpdate": "Check for updates and install",
@@ -1487,6 +1525,8 @@ const messages = {
     "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
     "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
     "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "otherTab": "其他分頁已修改此筆，要採用本頁變更嗎？",
+    "moreApps": "更多應用程式",
     "feedback": "回報問題／建議／敲碗",
     "clear": "清除",
     "checkUpdate": "檢查更新並安裝",
@@ -1518,6 +1558,8 @@ const messages = {
     "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
     "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
     "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "otherTab": "其他标签页已修改此项，使用本页更改吗？",
+    "moreApps": "更多应用",
     "feedback": "反馈问题／建议／许愿",
     "clear": "清除",
     "checkUpdate": "检查更新并安装",
@@ -1549,6 +1591,8 @@ const messages = {
     "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
     "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
     "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "otherTab": "別のタブで変更されました。この編集を使いますか？",
+    "moreApps": "ほかのアプリ",
     "feedback": "不具合報告・ご提案・リクエスト",
     "clear": "クリア",
     "checkUpdate": "更新を確認してインストール",
@@ -1580,6 +1624,8 @@ const messages = {
     "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
     "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
     "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "otherTab": "다른 탭에서 변경했습니다. 이 편집을 적용할까요?",
+    "moreApps": "더 많은 앱",
     "feedback": "문제 신고 / 제안 / 새 앱 요청",
     "clear": "초기화",
     "checkUpdate": "업데이트 확인 및 설치",
@@ -1611,6 +1657,8 @@ const messages = {
     "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
     "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
     "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "otherTab": "Otro cambio en otra pestaña. ¿Usar tu edición?",
+    "moreApps": "Más aplicaciones",
     "feedback": "Reportar problema / sugerencia / idea",
     "clear": "Borrar",
     "checkUpdate": "Buscar e instalar actualizaciones",
@@ -1642,6 +1690,8 @@ const messages = {
     "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
     "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
     "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "otherTab": "Outra aba alterou este item. Usar sua edição?",
+    "moreApps": "Mais aplicativos",
     "feedback": "Relatar problema / sugestão / ideia",
     "clear": "Limpar",
     "checkUpdate": "Verificar e instalar atualizações",
@@ -1673,6 +1723,8 @@ const messages = {
     "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
     "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
     "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "otherTab": "Modifié dans un autre onglet. Utiliser votre modification ?",
+    "moreApps": "Autres applications",
     "feedback": "Signaler un bug / suggestion / idée",
     "clear": "Effacer",
     "checkUpdate": "Rechercher et installer les mises à jour",
@@ -1704,6 +1756,8 @@ const messages = {
     "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
     "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
     "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "otherTab": "In anderem Tab geändert. Deine Änderung verwenden?",
+    "moreApps": "Weitere Apps",
     "feedback": "Problem melden / Vorschlag / Wunsch",
     "clear": "Löschen",
     "checkUpdate": "Updates suchen und installieren",
@@ -1735,6 +1789,8 @@ const messages = {
     "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
     "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
     "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "otherTab": "Modificato in un’altra scheda. Usare la tua modifica?",
+    "moreApps": "Altre app",
     "feedback": "Segnala problema / suggerimento / idea",
     "clear": "Azzera",
     "checkUpdate": "Cerca e installa aggiornamenti",
@@ -1766,6 +1822,8 @@ const messages = {
     "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
     "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
     "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "otherTab": "Изменено в другой вкладке. Применить вашу правку?",
+    "moreApps": "Другие приложения",
     "feedback": "Сообщить о проблеме / идея / пожелание",
     "clear": "Сброс",
     "checkUpdate": "Проверить и установить обновления",
@@ -1797,6 +1855,8 @@ const messages = {
     "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
     "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
     "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "otherTab": "Başka bir sekmede değişti. Düzenlemeniz uygulansın mı?",
+    "moreApps": "Diğer uygulamalar",
     "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
     "clear": "Sıfırla",
     "checkUpdate": "Güncellemeleri denetle ve yükle",
@@ -1828,6 +1888,8 @@ const messages = {
     "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
     "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
     "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "otherTab": "تغيّر في علامة تبويب أخرى. هل تريد تطبيق تعديلك؟",
+    "moreApps": "المزيد من التطبيقات",
     "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
     "clear": "مسح",
     "checkUpdate": "التحقق من التحديثات وتثبيتها",
@@ -1859,6 +1921,8 @@ const messages = {
     "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
     "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
     "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "otherTab": "दूसरे टैब में बदलाव हुआ। अपना बदलाव लागू करें?",
+    "moreApps": "और ऐप",
     "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
     "clear": "रीसेट",
     "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
@@ -1890,6 +1954,8 @@ const messages = {
     "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
     "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
     "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "otherTab": "অন্য ট্যাবে বদলেছে। আপনার পরিবর্তন রাখবেন?",
+    "moreApps": "আরও অ্যাপ",
     "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
     "clear": "মুছুন",
     "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
@@ -1921,6 +1987,8 @@ const messages = {
     "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
     "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
     "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "otherTab": "Diubah di tab lain. Terapkan perubahan Anda?",
+    "moreApps": "Aplikasi lainnya",
     "feedback": "Laporkan masalah / saran / ide aplikasi",
     "clear": "Hapus",
     "checkUpdate": "Periksa dan instal pembaruan",
@@ -1952,6 +2020,8 @@ const messages = {
     "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
     "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
     "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "otherTab": "Đã đổi ở thẻ khác. Dùng thay đổi của bạn?",
+    "moreApps": "Ứng dụng khác",
     "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
     "clear": "Xóa",
     "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
@@ -1983,6 +2053,8 @@ const messages = {
     "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
     "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
     "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "otherTab": "แท็บอื่นแก้ไขแล้ว ใช้การแก้ไขของคุณไหม",
+    "moreApps": "แอปเพิ่มเติม",
     "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
     "clear": "ล้าง",
     "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
@@ -2816,7 +2888,7 @@ if (typeof module !== 'undefined') {
     try {
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) return [];
-      return parsed.slice(0, 60).map(t => sanitizeTemplate(t, activeShellLang())).filter(Boolean);
+      return parsed.map(t => sanitizeTemplate(t, activeShellLang())).filter(Boolean);
     } catch {
       return [];
     }
@@ -2833,12 +2905,142 @@ if (typeof module !== 'undefined') {
 
   window.isEditingItem = () => editingItemId !== null;
 
-  function persistState() {
-    safeSet(STATE_KEY, JSON.stringify(state));
+  // Compare only fields this tab actually edited. IDs distinguish equal prices
+  // and equal names. A row removed elsewhere stays removed on unrelated saves.
+  function mergeChanges(base, edited, latest, decide) {
+    const equal = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+    function merge(a, b, c, path) {
+      if (equal(a,b) || equal(b,c)) return c;
+      if (equal(a,c)) return b;
+      if ([a,b,c].every(v => v && typeof v === 'object' && !Array.isArray(v))) {
+        const output = { ...c };
+        for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+          if (k === '__proto__') continue;
+          const value = merge(a[k], b[k], c[k], path + '.' + k);
+          if (value === undefined) delete output[k];
+          else output[k] = value;
+        }
+        return output;
+      }
+      if ([a,b,c].every(v => Array.isArray(v) && v.every(r => r && r.id))) {
+        const index = rows => new Map(rows.map(r => [r.id, r]));
+        const old = index(a), local = index(b), result = index(c);
+        for (const id of new Set([...old.keys(), ...local.keys()])) {
+          const row = merge(old.get(id), local.get(id), result.get(id), path + '/' + id);
+          if (row === undefined) result.delete(id);
+          else result.set(id, row);
+        }
+        return [...result.values()];
+      }
+      return decide(path, c, b) ? b : c;
+    }
+    return merge(base, edited, latest, '');
   }
-  function persistTemplates() {
-    safeSet(TPL_KEY, JSON.stringify(templates));
+
+  function copyState(value) { return JSON.parse(JSON.stringify(value)); }
+
+  function chooseChange(field, other, mine) {
+    const modal = el('storageConflict');
+    el('changeQuestion').textContent = messages[activeShellLang()].otherTab;
+    el('changeField').textContent = field;
+    el('keepStored').textContent = '✕  ' + (JSON.stringify(other) || '∅');
+    el('keepMine').textContent = '✓  ' + (JSON.stringify(mine) || '∅');
+    modal.returnValue = '';
+    return new Promise(resolve => {
+      modal.addEventListener('close', () => resolve(modal.returnValue === 'mine'), { once: true });
+      modal.showModal();
+    });
   }
+
+  function makeWriter(key, initial, decode, apply, empty, fits) {
+    let cursor = copyState(initial);
+    let pending = 0;
+    let saved = false;
+    try { saved = localStorage.getItem(key) !== null; } catch {}
+    // Different renderer processes can see cached storage even when the
+    // writer lock has changed hands. Detect sibling commits by revision.
+    let last = null;
+    window.addEventListener('storage', reconcile);
+    function reconcile(event) {
+      if (event.key !== key && event.key !== null) return;
+      if (!event.newValue) { last = null; return; }
+      if (!last || event.newValue !== localStorage.getItem(key)) return;
+      if (pending) {
+        setTimeout(() => reconcile(event), 35);
+        return;
+      }
+      try {
+        const incoming = JSON.parse(event.newValue);
+        const own = last;
+        last = null;
+        if (incoming.revision && incoming.revision !== own.id && incoming.parent === own.parent) {
+          writeChange(own.next, own.base);
+        }
+      } catch { /* Ignore malformed records from earlier versions. */ }
+    }
+    function writeChange(value, undoFrom) {
+      const base = undoFrom || cursor;
+      const next = copyState(value);
+      cursor = next;
+      pending++;
+      async function commitChange() {
+        let accepted = next;
+        try {
+          // Yield to pending storage notifications before reading the shared record.
+          await new Promise(resolve => setTimeout(resolve, 12));
+          const raw = localStorage.getItem(key);
+          const current = raw ? decode(JSON.parse(raw)) : (saved ? empty() : base);
+          const choices = new Map();
+          for (;;) {
+            let question;
+            accepted = mergeChanges(base, next, current || base, (field, other, mine) => {
+              if (!choices.has(field)) question ??= [field, other, mine];
+              return choices.get(field);
+            });
+            if (!question) break;
+            choices.set(question[0], await chooseChange(...question));
+          }
+          if (!fits(accepted)) {
+            accepted = current || base;
+            showToast(isZhUi() ? '每份清單上限為 400 件' : 'Up to 400 items per checklist');
+          } else {
+            let stored = accepted;
+            if (!Array.isArray(accepted)) {
+              const parent = raw && JSON.parse(raw)?.revision || '';
+              const id = Date.now().toString(36) + Math.random().toString(36).slice(2);
+              last = { parent, id, base, next };
+              stored = { ...accepted, parent, revision: id };
+            }
+            localStorage.setItem(key, JSON.stringify(stored));
+            await new Promise(resolve => setTimeout(resolve, 12));
+            saved = true;
+          }
+        } catch {
+          showToast(isZhUi() ? '無法保存，請先匯出備份再離開。' : 'Save failed. Export a backup before leaving.', null, 7000);
+        }
+        if (--pending === 0 && JSON.stringify(next) !== JSON.stringify(accepted)) {
+          cursor = copyState(accepted);
+          apply(accepted);
+        }
+      }
+      if (navigator.locks?.request) navigator.locks.request(key, commitChange).catch(() => {
+        if (pending > 0) commitChange();
+      });
+      else commitChange();
+    }
+    return writeChange;
+  }
+
+  const saveTrip = makeWriter(STATE_KEY, state, raw => sanitizeState(raw, activeShellLang()), incoming => {
+    state = incoming;
+    renderAll();
+  }, () => buildStarterState(PACK_STARTER_TEMPLATES[0], activeShellLang()), row => row.items.length <= 400);
+  const saveTemplates = makeWriter(TPL_KEY, templates, loadTemplates, incoming => {
+    templates = incoming;
+    renderTemplates();
+  }, () => [], Array.isArray);
+  function persistState(from) { saveTrip(state, from); }
+  function persistTemplates(from) { saveTemplates(templates, from); }
 
   function showToast(message, undoHandler = null, durationMs = 2600) {
     const toast = el('toast');
@@ -2887,12 +3089,13 @@ if (typeof module !== 'undefined') {
     };
   }
   function makeUndoRestore(snap) {
+    const applied = captureSnapshot();
     return () => {
       state = snap.state;
       templates = snap.templates;
       editingItemId = null;
-      persistState();
-      persistTemplates();
+      persistState(applied.state);
+      persistTemplates(applied.templates);
       renderAll();
     };
   }
@@ -2903,7 +3106,12 @@ if (typeof module !== 'undefined') {
     if (state.unit === 'lb') {
       return (g / GRAMS_PER_LB).toFixed(2) + ' lb';
     }
-    return (g / 1000).toFixed(2) + ' kg';
+    return (Math.round(g / 10) / 100).toFixed(2) + ' kg';
+  }
+  function formatDifference(grams) {
+    if (grams < 10) return grams + ' g';
+    const precise = grams % 10 || state.unit === 'lb' ? ' (' + grams + ' g)' : '';
+    return formatMajorWeight(grams) + precise;
   }
   function formatItemWeight(grams) {
     const g = Math.max(0, Number(grams) || 0);
@@ -2914,11 +3122,11 @@ if (typeof module !== 'undefined') {
       return (g / GRAMS_PER_LB).toFixed(2) + ' lb';
     }
     if (g < 1000) return Math.round(g) + ' g';
-    return (g / 1000).toFixed(2) + ' kg';
+    return (Math.round(g / 10) / 100).toFixed(2) + ' kg';
   }
   function formatLimitInput(grams) {
-    if (state.unit === 'lb') return Number((grams / GRAMS_PER_LB).toFixed(1));
-    return Number((grams / 1000).toFixed(1));
+    if (state.unit === 'lb') return Number((grams / GRAMS_PER_LB).toFixed(3));
+    return Number((grams / 1000).toFixed(3));
   }
   function unitToGrams(value) {
     const num = Number(value);
@@ -3098,6 +3306,10 @@ if (typeof module !== 'undefined') {
     el('bagLimitInput').value = String(formatLimitInput(t.bagLimitG));
     el('bagLimitUnit').textContent = state.unit;
     el('newItemUnitLabel').textContent = state.unit === 'lb' ? 'oz' : 'g';
+    el('newItemWeight').step = state.unit === 'lb' ? '0.1' : '1';
+    el('newItemWeight').inputMode = state.unit === 'lb' ? 'decimal' : 'numeric';
+    el('bagLimitInput').max = state.unit === 'lb' ? '220.462' : '100';
+    el('bagLimitInput').min = state.unit === 'lb' ? '1.102' : '0.5';
     el('newItemWeight').placeholder = state.unit === 'lb' ? 'oz' : 'g';
 
     const catSelect = el('newItemCat');
@@ -3151,10 +3363,10 @@ if (typeof module !== 'undefined') {
 
     const status = el('limitStatus');
     if (diffG < 0) {
-      status.textContent = ui.overLimit + ' ' + formatMajorWeight(-diffG);
+      status.textContent = ui.overLimit + ' ' + formatDifference(-diffG);
       status.classList.add('over');
     } else {
-      status.textContent = ui.underLimit + ' ' + formatMajorWeight(diffG);
+      status.textContent = ui.underLimit + ' ' + formatDifference(diffG);
       status.classList.remove('over');
     }
   }
@@ -3219,11 +3431,12 @@ if (typeof module !== 'undefined') {
     wtInput.type = 'number';
     wtInput.min = '0';
     wtInput.max = '50000';
-    wtInput.step = state.unit === 'lb' ? '0.5' : '10';
+    wtInput.step = state.unit === 'lb' ? '0.1' : '1';
     wtInput.inputMode = 'decimal';
     wtInput.value = state.unit === 'lb'
       ? String(Number((item.weightG / GRAMS_PER_OZ).toFixed(1)))
       : String(item.weightG);
+    wtInput.defaultValue = wtInput.value;
     wtInput.placeholder = state.unit === 'lb' ? 'oz' : 'g';
     wtInput.setAttribute('aria-label', ui.addItemWeight + ' (' + (state.unit === 'lb' ? 'oz' : 'g') + ')');
 
@@ -3261,7 +3474,7 @@ if (typeof module !== 'undefined') {
       if (nextNote !== item.note) item.noteCustomized = true;
       item.name = nextName;
       item.category = PACK_CATEGORIES.includes(catSel.value) ? catSel.value : item.category;
-      item.weightG = clampInt(unitToGrams(wtInput.value), 0, 50000, item.weightG);
+      if (wtInput.value !== wtInput.defaultValue) item.weightG = clampInt(unitToGrams(wtInput.value), 0, 50000, item.weightG);
       item.note = nextNote;
       editingItemId = null;
       persistState();
@@ -3710,6 +3923,7 @@ if (typeof module !== 'undefined') {
     newItemCarryOn = !newItemCarryOn;
     el('newItemCarry').setAttribute('aria-pressed', String(newItemCarryOn));
   };
+  el('itemActions').open = !matchMedia('(max-width: 820px)').matches;
   el('addItemForm').onsubmit = event => {
     event.preventDefault();
     const ui = activeUi();
@@ -3861,7 +4075,6 @@ if (typeof module !== 'undefined') {
       items: JSON.parse(JSON.stringify(state.items))
     };
     templates.unshift(tpl);
-    if (templates.length > 60) templates.length = 60;
     el('templateNameInput').value = '';
     persistTemplates();
     renderTemplates();
@@ -3891,13 +4104,15 @@ if (typeof module !== 'undefined') {
       const text = await file.text();
       if (text.length > 2 * 1024 * 1024) throw Error('Too large');
       const data = JSON.parse(text);
+      if ([data?.state, data?.template, data, ...(Array.isArray(data?.templates) ? data.templates : [])]
+        .some(row => row?.items?.length > 400)) throw Error('Too many items');
       if (data && data.type === 'pack-list-backup' && data.state) {
         const cleanState = sanitizeState(data.state, activeShellLang());
         if (!cleanState) throw Error('Invalid state');
         const snap = captureSnapshot();
         state = cleanState;
         if (Array.isArray(data.templates)) {
-          templates = data.templates.slice(0, 60).map(t => sanitizeTemplate(t, activeShellLang())).filter(Boolean);
+          templates = data.templates.map(t => sanitizeTemplate(t, activeShellLang())).filter(Boolean);
         }
         editingItemId = null;
         persistState();
@@ -3910,8 +4125,8 @@ if (typeof module !== 'undefined') {
       const tpl = sanitizeTemplate(candidate, activeShellLang());
       if (!tpl) throw Error('Invalid template');
       const snap = captureSnapshot();
+      if (templates.some(row => row.id === tpl.id)) tpl.id = uid('tpl');
       templates.unshift(tpl);
-      if (templates.length > 60) templates.length = 60;
       state = {
         schema: 1,
         unit: tpl.unit || state.unit,

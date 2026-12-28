@@ -1,0 +1,3963 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#2f5d4e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="PackList">
+  <meta name="description" content="PackList — generate a checkable packing list by days, climate and activities with live weight totals and offline JSON templates. Zero login, zero ads.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="PackList">
+  <meta property="og:description" content="Generate a checkable packing list by days, climate and activities with live weight totals and offline JSON templates.">
+  <title>PackList</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f6f4ef;
+  --surface: #fffefa;
+  --surface-soft: #f0ede5;
+  --ink: #23302b;
+  --ink-soft: #59655f;
+  --accent: #2f5d4e;
+  --accent-strong: #23493d;
+  --accent-soft: #e6efe9;
+  --carry: #3d5a73;
+  --carry-soft: #eaf0f5;
+  --warn: #a64d21;
+  --warn-soft: #fbeee7;
+  --line: #e2dfd5;
+  --line-strong: #cfc9bc;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --shadow: 0 1px 2px rgba(35, 48, 43, 0.05);
+  --top-gap: 40px;
+  font: 100%/1.48 system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "PingFang TC", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(20px, 3.2svh, 44px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 16px; }
+}
+
+* { box-sizing: border-box; }
+html, body { max-width: 100%; overflow-x: clip; }
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(14px, env(safe-area-inset-right))
+           max(24px, env(safe-area-inset-bottom))
+           max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.app-shell {
+  width: min(100%, 74rem);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.num { font-variant-numeric: tabular-nums; }
+svg { width: 18px; height: 18px; flex-shrink: 0; }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+button:active { filter: brightness(0.94); }
+:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.brand-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #f6f4ef;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.brand-mark svg { width: 22px; height: 22px; }
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+.brand-text strong {
+  font-size: 1.08rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.meta-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+#language {
+  min-height: 44px;
+  min-width: 7.2rem;
+  max-width: 11.5rem;
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 0.94rem;
+}
+.icon-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+/* Mobile tabs (hidden on desktop) */
+.mobile-tabs {
+  display: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--surface-soft);
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+.tab-btn {
+  min-height: 44px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 8px;
+  overflow-wrap: anywhere;
+}
+.tab-btn svg { width: 16px; height: 16px; }
+.tab-btn.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+/* Workspace grid */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(290px, 340px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.side-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.list-column {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.card h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.subhead {
+  margin: 0 0 8px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  text-transform: none;
+}
+.divider {
+  border-top: 1px solid var(--line);
+  margin: 14px 0;
+}
+.helper-note {
+  margin: 6px 0 0;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  line-height: 1.4;
+}
+
+/* Controls */
+.field { margin-bottom: 13px; }
+.field-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+.field label, .label-text {
+  display: block;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  margin-bottom: 5px;
+}
+.field-row label { margin-bottom: 0; }
+.field-meta {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+input[type="text"],
+input[type="search"],
+input[type="number"],
+.add-item-form select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 1rem;
+  color: var(--ink);
+}
+input::placeholder { color: #838e88; }
+
+.unit-switch {
+  display: inline-flex;
+  background: var(--surface-soft);
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+}
+.unit-btn {
+  min-width: 44px;
+  min-height: 36px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.unit-btn.active {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: var(--shadow);
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto 46px;
+  gap: 6px;
+  align-items: center;
+}
+.stepper input {
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.step-suffix {
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+  padding-inline: 2px;
+}
+.step-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.pill-grid {
+  display: grid;
+  gap: 6px;
+}
+.pill-grid.two-col {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 6px;
+}
+.toggle-chip {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.86rem;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.toggle-chip svg { width: 16px; height: 16px; color: var(--ink-soft); }
+.toggle-chip[aria-pressed="true"],
+.toggle-chip[aria-checked="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+.toggle-chip[aria-pressed="true"] svg,
+.toggle-chip[aria-checked="true"] svg { color: var(--accent); }
+.toggle-chip.compact {
+  justify-content: center;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+
+.bag-presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.bag-preset-btn {
+  min-height: 40px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 4px;
+}
+.bag-preset-btn.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+.custom-limit-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px auto;
+  align-items: center;
+  gap: 8px;
+}
+.small-label, .small-unit {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+/* Primary & secondary buttons */
+.btn-primary, .btn-secondary {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 0.92rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid transparent;
+  overflow-wrap: anywhere;
+}
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+.btn-primary:hover { background: var(--accent-strong); }
+.btn-secondary {
+  background: var(--surface-soft);
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.full-width { width: 100%; min-height: 48px; }
+.compact-primary { padding: 8px 16px; white-space: nowrap; }
+.ghost-btn {
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+.ghost-btn:hover { background: var(--surface-soft); color: var(--ink); }
+.text-link {
+  border: 0;
+  background: transparent;
+  padding: 6px 0;
+  min-height: 40px;
+  color: var(--accent);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Summary Card */
+.summary-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.trip-heading { min-width: 0; flex: 1 1 180px; }
+.trip-heading h1 {
+  margin: 0;
+  font-size: 1.38rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.trip-meta {
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+.summary-cta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mobile-only-btn { display: none; }
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.metric-box {
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 11px 13px;
+}
+.metric-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.metric-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.limit-status {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+.limit-status.over {
+  color: var(--warn);
+}
+.metric-value {
+  margin: 3px 0 7px;
+  font-size: 1.32rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.metric-denom {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+.bar-track {
+  height: 7px;
+  border-radius: 999px;
+  background: #dedad0;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 180ms ease;
+}
+.bar-fill.over { background: var(--warn); }
+
+.weight-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 12px;
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+}
+.wb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.wb-chip strong { color: var(--ink); font-weight: 600; }
+.wb-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.packed-dot { background: var(--accent); }
+.carry-dot { background: var(--carry); }
+.checked-dot { background: #8c8270; }
+
+/* Toolbar */
+.toolbar-card { display: flex; flex-direction: column; gap: 11px; }
+.toolbar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.filter-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.filter-pill {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+.filter-pill.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+  font-weight: 600;
+}
+.search-wrap {
+  position: relative;
+  flex: 1 1 200px;
+  max-width: 280px;
+  min-width: 0;
+}
+.search-wrap svg {
+  position: absolute;
+  inset-inline-start: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  color: var(--ink-soft);
+  pointer-events: none;
+}
+.search-wrap input {
+  padding-inline-start: 35px;
+  padding-inline-end: 36px;
+}
+.clear-search {
+  position: absolute;
+  inset-inline-end: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  min-width: 36px;
+  min-height: 36px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 1.1rem;
+}
+
+.add-item-form {
+  display: grid;
+  grid-template-columns: minmax(140px, 1.8fr) minmax(110px, 1fr) 92px 66px auto auto;
+  gap: 7px;
+  align-items: center;
+}
+.add-num-group {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+.add-wt { padding-inline-end: 24px !important; }
+.add-unit {
+  position: absolute;
+  inset-inline-end: 9px;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  pointer-events: none;
+}
+.add-qty { text-align: center; }
+
+.bulk-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Checklist categories & rows */
+.checklist-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cat-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.cat-head {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 0;
+  background: var(--surface-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: start;
+}
+.cat-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-weight: 700;
+  font-size: 0.94rem;
+}
+.cat-title-wrap svg { color: var(--accent); width: 17px; height: 17px; }
+.cat-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.cat-chevron { transition: transform 160ms ease; }
+.cat-head[aria-expanded="false"] .cat-chevron { transform: rotate(-90deg); }
+[dir="rtl"] .cat-head[aria-expanded="false"] .cat-chevron { transform: rotate(90deg); }
+
+.cat-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.item-row {
+  border-top: 1px solid var(--line);
+  padding: 9px 12px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px 10px;
+  align-items: center;
+}
+.item-row.checked .item-name {
+  text-decoration: line-through;
+  color: var(--ink-soft);
+}
+.check-btn {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.check-box {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: transparent;
+}
+.item-row.checked .check-box {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.check-box svg { width: 15px; height: 15px; }
+
+.item-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.item-title-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.item-name {
+  font-size: 0.96rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.item-note {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+.badge-btn {
+  min-height: 24px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-soft);
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.badge-btn.carry {
+  border-color: #b7c9d8;
+  background: var(--carry-soft);
+  color: var(--carry);
+}
+.badge-custom {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #f2ece0;
+  color: #6b5839;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.item-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.qty-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-soft);
+}
+.qty-btn {
+  min-width: 34px;
+  min-height: 36px;
+  border: 0;
+  background: transparent;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.qty-val {
+  min-width: 24px;
+  text-align: center;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.item-wt {
+  min-width: 58px;
+  text-align: end;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.row-icon-btn {
+  min-width: 36px;
+  min-height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.row-icon-btn:hover { background: var(--surface-soft); color: var(--ink); }
+.row-icon-btn.del:hover { background: var(--warn-soft); color: var(--warn); }
+.row-icon-btn svg { width: 16px; height: 16px; }
+
+/* Inline editor inside an item row */
+.item-editor {
+  grid-column: 1 / -1;
+  background: var(--surface-soft);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.item-editor .full { grid-column: 1 / -1; }
+.item-editor select {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 0.96rem;
+}
+.editor-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Templates & Backup */
+.inline-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+.tpl-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.tpl-item {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 9px 10px;
+  background: #faf9f4;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.tpl-info { min-width: 0; }
+.tpl-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.tpl-meta {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+.tpl-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tpl-actions button {
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.tpl-actions .tpl-load {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+.tpl-actions .tpl-del { color: var(--warn); }
+.backup-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 10px;
+}
+.pwa-tip {
+  margin-top: 14px;
+  padding: 11px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  border: 1px solid #c9dcd1;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+.pwa-tip p { margin: 4px 0 2px; color: var(--ink); }
+
+.empty-state {
+  text-align: center;
+  padding: 28px 18px;
+  color: var(--ink-soft);
+  font-size: 0.94rem;
+}
+
+/* Dialog */
+dialog {
+  color: var(--ink);
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: rgba(35, 48, 43, 0.35); }
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+dialog h2 { margin: 0; font-size: 1.15rem; }
+dialog h3 { margin: 14px 0 4px; font-size: 0.94rem; }
+dialog p { margin: 4px 0 10px; font-size: 0.92rem; line-height: 1.5; }
+.beta-callout {
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  font-size: 0.85rem;
+}
+#offline {
+  display: block;
+  margin-top: 1rem;
+  padding: 10px 14px;
+  min-height: 46px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  text-align: center;
+  text-decoration: none;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#offline small { display: block; font-weight: 400; font-size: 0.8rem; opacity: 0.85; }
+#update[hidden] { display: none; }
+#update {
+  max-width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface-soft);
+  overflow-wrap: anywhere;
+}
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.9rem; }
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.25rem;
+  padding-top: 0.9rem;
+  font-size: 0.88rem;
+}
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+footer a, summary { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; }
+
+/* Version history */
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.9rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.82rem; color: var(--ink-soft); }
+#pastVersions a, #allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-soft);
+  color: var(--ink);
+  text-decoration: none;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  min-width: 48px;
+  min-height: 44px;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#allVersions { width: 100%; margin-top: 4px; }
+#versions [hidden] { display: none; }
+
+/* Toast */
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.9rem;
+  max-width: min(92vw, 26rem);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+#toast:popover-open,
+#toast.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+#toast:not(:popover-open):not(.show) {
+  display: none;
+}
+.toast-undo {
+  min-height: 32px;
+  padding: 2px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Responsive */
+@media (max-width: 960px) {
+  .add-item-form {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .add-name { grid-column: 1 / -1; }
+}
+
+@media (max-width: 820px) {
+  .mobile-tabs { display: grid; }
+  .mobile-only-btn { display: inline-flex; }
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .workspace[data-mobile-tab="list"] .side-rail { display: none; }
+  .workspace[data-mobile-tab="plan"] #panelList,
+  .workspace[data-mobile-tab="plan"] #panelTemplates { display: none; }
+  .workspace[data-mobile-tab="templates"] #panelList,
+  .workspace[data-mobile-tab="templates"] #panelPlan { display: none; }
+  .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .item-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .item-controls {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+  .item-wt { text-align: start; min-width: 0; margin-inline-end: auto; }
+  .search-wrap { max-width: none; }
+}
+
+@media (max-width: 480px) {
+  body {
+    padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
+  }
+  .card { padding: 13px; }
+  .brand-text strong { font-size: 1rem; }
+  #language { min-width: 6.2rem; max-width: 8.6rem; font-size: 0.88rem; }
+  .metrics-grid { grid-template-columns: minmax(0, 1fr); }
+  .qty-btn { min-width: 38px; min-height: 40px; }
+  .row-icon-btn { min-width: 40px; min-height: 40px; }
+  .item-editor { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="7" width="18" height="13" rx="2.5"></rect>
+            <path d="M8.5 7V5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v2"></path>
+            <path d="m8.5 13.5 2.4 2.4 4.6-4.8"></path>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <strong id="appTitle">PackList</strong>
+          <span class="meta-line" dir="ltr">
+            <small id="version"></small>
+            <span class="meta-dot" aria-hidden="true">·</span>
+            <small id="byline">by TaiOne</small>
+          </span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <nav class="mobile-tabs" role="tablist" aria-label="Workspace sections">
+      <button id="tabList" type="button" role="tab" aria-selected="true" aria-controls="panelList" class="tab-btn active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m9 11 2 2 4-4"></path><rect x="3" y="4" width="18" height="16" rx="2.5"></rect>
+        </svg>
+        <span data-i18n="tabList">Checklist</span>
+      </button>
+      <button id="tabPlan" type="button" role="tab" aria-selected="false" aria-controls="panelPlan" class="tab-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 7a2 2 0 1 0 4 0 2 2 0 0 0-4 0ZM8 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0Z"></path>
+        </svg>
+        <span data-i18n="tabPlan">Trip Setup</span>
+      </button>
+      <button id="tabTemplates" type="button" role="tab" aria-selected="false" aria-controls="panelTemplates" class="tab-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+        </svg>
+        <span data-i18n="tabTemplates">Templates</span>
+      </button>
+    </nav>
+
+    <main class="workspace" data-mobile-tab="list">
+      <aside class="side-rail">
+        <section id="panelPlan" class="card plan-card" aria-labelledby="planHeading">
+          <div class="card-head">
+            <h2 id="planHeading" data-i18n="tabPlan">Trip Setup</h2>
+            <div class="unit-switch" role="group" aria-label="Weight unit">
+              <button id="unitKg" type="button" class="unit-btn active" aria-pressed="true">kg</button>
+              <button id="unitLb" type="button" class="unit-btn" aria-pressed="false">lb</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="tripName" data-i18n="tripNameLabel">Trip name</label>
+            <input id="tripName" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Kyoto Spring Trip">
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="tripDays" data-i18n="daysLabel">Duration</label>
+              <span id="nightsPreview" class="field-meta">3 nights</span>
+            </div>
+            <div class="stepper">
+              <button id="daysMinus" type="button" class="step-btn" aria-label="Decrease days">−</button>
+              <input id="tripDays" type="number" min="1" max="30" step="1" inputmode="numeric" value="4">
+              <span class="step-suffix" data-i18n="daysUnit">days</span>
+              <button id="daysPlus" type="button" class="step-btn" aria-label="Increase days">+</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="label-text" data-i18n="climateLabel">Climate</span>
+            <div id="climateGroup" class="pill-grid two-col" role="radiogroup" aria-label="Climate"></div>
+          </div>
+
+          <div class="field">
+            <span class="label-text" data-i18n="optionsLabel">Conditions</span>
+            <div class="toggle-grid">
+              <button id="optRain" type="button" class="toggle-chip" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 14.5A4.5 4.5 0 0 1 8.5 10h.3A6 6 0 0 1 20 12.5a3.5 3.5 0 0 1-1.5 2.9"></path><path d="m9 17-1 3M13 17l-1 3M17 17l-1 3"></path>
+                </svg>
+                <span data-i18n="optRain">Rain likely</span>
+              </button>
+              <button id="optLaundry" type="button" class="toggle-chip" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="4" y="3" width="16" height="18" rx="2"></rect><circle cx="12" cy="13" r="4"></circle><path d="M8 7h.01M12 7h4"></path>
+                </svg>
+                <span data-i18n="optLaundry">Laundry access</span>
+              </button>
+              <button id="optIntl" type="button" class="toggle-chip" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path>
+                </svg>
+                <span data-i18n="optIntl">International</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="label-text" data-i18n="activitiesLabel">Activities</span>
+            <div id="activityGroup" class="pill-grid two-col"></div>
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="bagLimitInput" data-i18n="bagLimitLabel">Bag weight limit</label>
+              <span id="bagLimitDisplay" class="field-meta num">7.0 kg</span>
+            </div>
+            <div class="bag-presets" id="bagPresets"></div>
+            <div class="custom-limit-row">
+              <span class="small-label" data-i18n="customLimitLabel">Custom limit</span>
+              <input id="bagLimitInput" type="number" min="1" max="100" step="0.5" inputmode="decimal" value="7">
+              <span id="bagLimitUnit" class="small-unit">kg</span>
+            </div>
+          </div>
+
+          <button id="generateBtn" type="button" class="btn-primary full-width">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"></path><path d="M21 3v6h-6"></path>
+            </svg>
+            <span data-i18n="generateBtn">Generate Packing List</span>
+          </button>
+          <p class="helper-note" data-i18n="generateKeepNote">Custom items you added are preserved when regenerating.</p>
+        </section>
+
+        <section id="panelTemplates" class="card templates-card" aria-labelledby="tplHeading">
+          <h2 id="tplHeading" data-i18n="templatesTitle">Saved Templates</h2>
+          <form id="saveTemplateForm" class="inline-form">
+            <input id="templateNameInput" type="text" maxlength="60" autocomplete="off" placeholder="Template name">
+            <button type="submit" class="btn-secondary" data-i18n="saveBtn">Save</button>
+          </form>
+          <div id="savedTemplatesList" class="tpl-list"></div>
+
+          <div class="divider"></div>
+          <h3 class="subhead" data-i18n="starterTitle">Quick Starter Templates</h3>
+          <div id="starterTemplatesList" class="tpl-list"></div>
+
+          <div class="divider"></div>
+          <h3 class="subhead" data-i18n="backupTitle">Backup &amp; Restore (JSON)</h3>
+          <p class="helper-note" data-i18n="backupDesc">Everything stays on your device with zero login. Export a JSON backup to move between phone and laptop.</p>
+          <div class="backup-actions">
+            <button id="exportBackupBtn" type="button" class="btn-secondary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span data-i18n="exportBackupBtn">Export JSON backup</span>
+            </button>
+            <button id="importBackupBtn" type="button" class="btn-secondary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              <span data-i18n="importBackupBtn">Import JSON / template</span>
+            </button>
+            <input id="importFileInput" type="file" accept=".json,application/json" hidden>
+          </div>
+
+          <div class="pwa-tip">
+            <strong data-i18n="pwaCardTitle">Use Like a Native App</strong>
+            <p data-i18n="pwaCardBody">Offline ready: on iPhone/iPad Safari tap Share → Add to Home Screen; on Android Chrome tap ⋮ → Install app.</p>
+            <button id="openInstallHelp" type="button" class="text-link" data-i18n="openHelpInstall">Install &amp; offline guide</button>
+          </div>
+        </section>
+      </aside>
+
+      <section id="panelList" class="list-column" aria-labelledby="activeTripTitle">
+        <div class="card summary-card">
+          <div class="summary-top">
+            <div class="trip-heading">
+              <h1 id="activeTripTitle">Tokyo Autumn Weekend</h1>
+              <p id="activeTripMeta" class="trip-meta"></p>
+            </div>
+            <div class="summary-cta">
+              <button id="quickEditTrip" type="button" class="btn-secondary mobile-only-btn" data-i18n="customizeTrip">Edit Trip</button>
+              <button id="shareBtn" type="button" class="btn-secondary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle>
+                  <line x1="8.6" y1="13.5" x2="15.4" y2="17.5"></line><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"></line>
+                </svg>
+                <span data-i18n="shareBtn">Share list</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="metric-label" data-i18n="itemsLabel">items packed</div>
+              <div class="metric-value num"><span id="packedCount">0</span><span class="metric-denom"> / <span id="totalCount">0</span></span></div>
+              <div class="bar-track" aria-hidden="true"><div id="itemsBar" class="bar-fill"></div></div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label-row">
+                <span class="metric-label" data-i18n="plannedWeightLabel">Planned</span>
+                <span id="limitStatus" class="limit-status num"></span>
+              </div>
+              <div class="metric-value num"><span id="totalWeight">0.0 kg</span><span class="metric-denom"> / <span id="summaryLimit">7.0 kg</span></span></div>
+              <div class="bar-track" aria-hidden="true"><div id="weightBar" class="bar-fill"></div></div>
+            </div>
+          </div>
+
+          <div class="weight-breakdown num">
+            <span class="wb-chip"><span class="wb-dot packed-dot"></span><span data-i18n="packedWeightLabel">Packed</span>: <strong id="packedWeight">0.0 kg</strong></span>
+            <span class="wb-chip"><span class="wb-dot carry-dot"></span><span data-i18n="carryOnWeightLabel">Carry-on</span>: <strong id="carryOnWeight">0.0 kg</strong></span>
+            <span class="wb-chip"><span class="wb-dot checked-dot"></span><span data-i18n="checkedWeightLabel">Checked bag</span>: <strong id="checkedWeight">0.0 kg</strong></span>
+          </div>
+        </div>
+
+        <div class="card toolbar-card">
+          <div class="toolbar-top">
+            <div id="filterGroup" class="filter-pills" role="group" aria-label="Filter items"></div>
+            <div class="search-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path>
+              </svg>
+              <input id="searchInput" type="search" autocomplete="off" placeholder="Search items…">
+              <button id="clearSearchBtn" type="button" class="clear-search" aria-label="Clear search" hidden>×</button>
+            </div>
+          </div>
+
+          <form id="addItemForm" class="add-item-form">
+            <input id="newItemName" type="text" maxlength="80" autocomplete="off" placeholder="Quick add item" class="add-name">
+            <select id="newItemCat" aria-label="Category"></select>
+            <div class="add-num-group">
+              <input id="newItemWeight" type="number" min="0" max="50000" step="10" inputmode="numeric" placeholder="g" class="add-wt" aria-label="Unit weight">
+              <span id="newItemUnitLabel" class="add-unit">g</span>
+            </div>
+            <input id="newItemQty" type="number" min="1" max="99" step="1" inputmode="numeric" value="1" class="add-qty" aria-label="Quantity">
+            <button id="newItemCarry" type="button" class="toggle-chip compact" aria-pressed="true" data-i18n="addItemCarryOn">Carry-on</button>
+            <button type="submit" class="btn-primary compact-primary" data-i18n="addItemBtn">Add</button>
+          </form>
+
+          <div class="bulk-row">
+            <button id="copyListBtn" type="button" class="ghost-btn" data-i18n="copyBtn">Copy text</button>
+            <button id="checkAllBtn" type="button" class="ghost-btn" data-i18n="checkAll">Check all</button>
+            <button id="uncheckAllBtn" type="button" class="ghost-btn" data-i18n="uncheckAll">Uncheck all</button>
+            <button id="resetSampleBtn" type="button" class="ghost-btn" data-i18n="resetSample">Load sample</button>
+          </div>
+        </div>
+
+        <div id="checklistContainer" class="checklist-container"></div>
+        <div id="emptyState" class="card empty-state" hidden></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <p class="beta-callout" data-i18n="betaNote">Beta build: packing checklist &amp; generator are in English and Traditional Chinese. Full 18-language catalog will follow in v1.</p>
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=pack-list&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndoBtn" type="button" class="toast-undo" hidden>Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。"
+  },
+  "ja": {
+    "name": "日本語",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+  },
+  "ko": {
+    "name": "한국어",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+  },
+  "es": {
+    "name": "Español",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+  },
+  "pt": {
+    "name": "Português",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+  },
+  "fr": {
+    "name": "Français",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+  },
+  "de": {
+    "name": "Deutsch",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+  },
+  "it": {
+    "name": "Italiano",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+  },
+  "ru": {
+    "name": "Русский",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+  },
+  "tr": {
+    "name": "Türkçe",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+  },
+  "ar": {
+    "name": "العربية",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+  },
+  "th": {
+    "name": "ไทย",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Curated PackList catalog data: categories, climates, activities, bag presets,
+// weight-estimated packing rules (all weights stored in integer grams), and starter templates.
+const PACK_CATEGORIES = [
+  'documents',
+  'clothing',
+  'toiletries',
+  'electronics',
+  'health',
+  'gear',
+  'custom'
+];
+
+const PACK_CLIMATES = ['hot', 'mild', 'cool', 'cold'];
+
+const PACK_ACTIVITIES = [
+  'city',
+  'business',
+  'hiking',
+  'beach',
+  'gym',
+  'photo',
+  'formal',
+  'family'
+];
+
+const PACK_BAG_PRESETS = {
+  ultralight: 5000,
+  carryon: 7000,
+  cabin: 10000,
+  checked: 20000
+};
+
+// Rule object fields:
+//   id, cat, w (unit grams), c (default carry-on), q (quantity mode or number),
+//   en, zh, noteEn?, noteZh?, match?(trip)
+const PACK_RULES = [
+  // --- Documents & Essentials ---
+  { id: 'doc-id', cat: 'documents', w: 15, c: true, q: 1, en: 'ID card / Driver’s license', zh: '身分證／駕照' },
+  { id: 'doc-wallet', cat: 'documents', w: 95, c: true, q: 1, en: 'Wallet & cards', zh: '錢包與信用卡' },
+  { id: 'doc-keys', cat: 'documents', w: 65, c: true, q: 1, en: 'House keys', zh: '家門鑰匙' },
+  { id: 'doc-passport', cat: 'documents', w: 35, c: true, q: 1, en: 'Passport', zh: '護照', noteEn: 'Check 6-month validity', noteZh: '確認效期滿 6 個月', match: t => t.intl },
+  { id: 'doc-visa', cat: 'documents', w: 10, c: true, q: 1, en: 'Visa / Entry docs', zh: '簽證／入境文件', match: t => t.intl },
+  { id: 'doc-insurance', cat: 'documents', w: 10, c: true, q: 1, en: 'Travel insurance copy', zh: '旅平險保單影本', match: t => t.intl },
+  { id: 'doc-cash', cat: 'documents', w: 25, c: true, q: 1, en: 'Local currency cash', zh: '當地貨幣現鈔', match: t => t.intl },
+  { id: 'doc-itinerary', cat: 'documents', w: 10, c: true, q: 1, en: 'Booking & flight info', zh: '機票與住宿確認單', match: t => t.intl || t.days >= 3 },
+  { id: 'doc-transit', cat: 'documents', w: 10, c: true, q: 1, en: 'Transit card', zh: '交通卡', match: t => t.activities.includes('city') },
+  { id: 'doc-bizcards', cat: 'documents', w: 40, c: true, q: 1, en: 'Business cards & badge', zh: '名片與識別證', match: t => t.activities.includes('business') },
+
+  // --- Clothing ---
+  { id: 'clo-underwear', cat: 'clothing', w: 55, c: false, q: 'underwear', en: 'Underwear', zh: '內褲' },
+  { id: 'clo-socks', cat: 'clothing', w: 45, c: false, q: 'socks', en: 'Everyday socks', zh: '襪子' },
+  { id: 'clo-tshirt', cat: 'clothing', w: 180, c: false, q: 'tops', en: 'T-shirts / breathable tops', zh: '短袖／透氣上衣', match: t => t.climate === 'hot' || t.climate === 'mild' },
+  { id: 'clo-longsleeve', cat: 'clothing', w: 240, c: false, q: 'tops', en: 'Long-sleeve shirts', zh: '長袖上衣', match: t => t.climate === 'cool' || t.climate === 'cold' },
+  { id: 'clo-bottoms', cat: 'clothing', w: 420, c: false, q: 'bottoms', en: 'Pants / shorts', zh: '長褲／短褲' },
+  { id: 'clo-sleepwear', cat: 'clothing', w: 260, c: false, q: 1, en: 'Sleepwear', zh: '睡衣', match: t => t.days >= 2 },
+  { id: 'clo-sweater', cat: 'clothing', w: 380, c: false, q: 1, en: 'Mid-layer sweater / fleece', zh: '針織衫／刷毛中層衣', match: t => t.climate === 'cool' || t.climate === 'cold' },
+  { id: 'clo-lightjacket', cat: 'clothing', w: 340, c: true, q: 1, en: 'Light jacket / cardigan', zh: '薄外套／開襟衫', match: t => t.climate === 'mild' || t.climate === 'hot' },
+  { id: 'clo-warmcoat', cat: 'clothing', w: 680, c: true, q: 1, en: 'Insulated jacket / coat', zh: '保暖羽絨／大衣', match: t => t.climate === 'cool' || t.climate === 'cold' },
+  { id: 'clo-thermal', cat: 'clothing', w: 190, c: false, q: 'thermals', en: 'Thermal base layer set', zh: '發熱衣褲組', match: t => t.climate === 'cold' },
+  { id: 'clo-beanie', cat: 'clothing', w: 75, c: true, q: 1, en: 'Beanie & warm gloves', zh: '毛帽與保暖手套', match: t => t.climate === 'cold' },
+  { id: 'clo-scarf', cat: 'clothing', w: 110, c: true, q: 1, en: 'Scarf / neck gaiter', zh: '圍巾／脖圍', match: t => t.climate === 'cold' || t.climate === 'cool' },
+  { id: 'clo-shell', cat: 'clothing', w: 310, c: true, q: 1, en: 'Waterproof rain jacket', zh: '防水防風雨衣', match: t => t.rain || t.activities.includes('hiking') },
+  { id: 'clo-shoes-walk', cat: 'clothing', w: 580, c: false, q: 1, en: 'Comfortable walking shoes', zh: '好走休閒鞋', match: t => t.activities.includes('city') || t.days >= 2 },
+  { id: 'clo-belt', cat: 'clothing', w: 140, c: false, q: 1, en: 'Belt', zh: '皮帶', match: t => t.activities.includes('business') || t.activities.includes('formal') },
+  { id: 'clo-bizshirt', cat: 'clothing', w: 230, c: false, q: 'worktops', en: 'Dress shirts / blouses', zh: '商務襯衫', match: t => t.activities.includes('business') },
+  { id: 'clo-blazer', cat: 'clothing', w: 620, c: true, q: 1, en: 'Blazer / suit jacket', zh: '西裝外套', match: t => t.activities.includes('business') || t.activities.includes('formal') },
+  { id: 'clo-formal', cat: 'clothing', w: 520, c: false, q: 1, en: 'Formal outfit / dress', zh: '正式服裝／洋裝', match: t => t.activities.includes('formal') },
+  { id: 'clo-formalshoes', cat: 'clothing', w: 680, c: false, q: 1, en: 'Dress shoes', zh: '正式皮鞋／跟鞋', match: t => t.activities.includes('formal') },
+  { id: 'clo-swimsuit', cat: 'clothing', w: 140, c: false, q: 1, en: 'Swimsuit', zh: '泳衣／泳褲', match: t => t.activities.includes('beach') },
+  { id: 'clo-flipflops', cat: 'clothing', w: 210, c: false, q: 1, en: 'Sandals / flip-flops', zh: '拖鞋／涼鞋', match: t => t.activities.includes('beach') || t.climate === 'hot' },
+  { id: 'clo-gymkit', cat: 'clothing', w: 280, c: false, q: 1, en: 'Workout top & shorts', zh: '運動上衣與褲子', match: t => t.activities.includes('gym') },
+  { id: 'clo-gymshoes', cat: 'clothing', w: 560, c: false, q: 1, en: 'Training shoes', zh: '運動鞋', match: t => t.activities.includes('gym') },
+  { id: 'clo-hikesocks', cat: 'clothing', w: 70, c: false, q: 'hikesocks', en: 'Merino hiking socks', zh: '登山羊毛襪', match: t => t.activities.includes('hiking') },
+  { id: 'clo-hikeboots', cat: 'clothing', w: 860, c: false, q: 1, en: 'Hiking boots / trail shoes', zh: '登山鞋／健行鞋', match: t => t.activities.includes('hiking') },
+  { id: 'clo-laundrybag', cat: 'clothing', w: 60, c: false, q: 1, en: 'Foldable laundry bag', zh: '摺疊髒衣袋', match: t => t.days >= 3 || t.laundry },
+
+  // --- Toiletries ---
+  { id: 'toi-brush', cat: 'toiletries', w: 35, c: true, q: 1, en: 'Toothbrush & paste (≤100ml)', zh: '牙刷與小牙膏 (≤100ml)' },
+  { id: 'toi-wash', cat: 'toiletries', w: 140, c: false, q: 1, en: 'Body wash & shampoo travel kit', zh: '旅行組洗髮精／沐浴乳', noteEn: 'Liquid >100ml goes in checked bag', noteZh: '液體超過 100ml 需託運' },
+  { id: 'toi-skincare', cat: 'toiletries', w: 110, c: true, q: 1, en: 'Facial cleanser & moisturizer', zh: '洗面乳與保濕乳液' },
+  { id: 'toi-deo', cat: 'toiletries', w: 60, c: true, q: 1, en: 'Deodorant', zh: '體香劑／止汗劑' },
+  { id: 'toi-lip', cat: 'toiletries', w: 15, c: true, q: 1, en: 'Lip balm & hand cream', zh: '護唇膏與護手霜', match: t => t.climate === 'cool' || t.climate === 'cold' || t.intl },
+  { id: 'toi-sunscreen', cat: 'toiletries', w: 95, c: true, q: 1, en: 'Sunscreen SPF 50+', zh: '防曬乳 SPF 50+', match: t => t.climate === 'hot' || t.activities.includes('beach') || t.activities.includes('hiking') },
+  { id: 'toi-tissue', cat: 'toiletries', w: 45, c: true, q: 1, en: 'Pocket tissues & wet wipes', zh: '隨身面紙與濕紙巾' },
+  { id: 'toi-shave', cat: 'toiletries', w: 80, c: false, q: 1, en: 'Razor / grooming kit', zh: '刮鬍刀／修容組', match: t => t.days >= 3 || t.activities.includes('business') },
+  { id: 'toi-towel', cat: 'toiletries', w: 180, c: false, q: 1, en: 'Quick-dry towel', zh: '快乾毛巾', match: t => t.activities.includes('beach') || t.activities.includes('hiking') || t.activities.includes('gym') },
+  { id: 'toi-detergent', cat: 'toiletries', w: 40, c: false, q: 1, en: 'Laundry sheets / detergent', zh: '旅行洗衣紙／洗衣精', match: t => t.laundry },
+
+  // --- Electronics ---
+  { id: 'ele-phone', cat: 'electronics', w: 195, c: true, q: 1, en: 'Smartphone', zh: '智慧型手機' },
+  { id: 'ele-charger', cat: 'electronics', w: 120, c: true, q: 1, en: 'USB-C charger & cable', zh: '快充頭與充電線' },
+  { id: 'ele-powerbank', cat: 'electronics', w: 225, c: true, q: 1, en: 'Power bank', zh: '行動電源', noteEn: 'Must go in carry-on', noteZh: '必須隨身登機，不可託運' },
+  { id: 'ele-earbuds', cat: 'electronics', w: 55, c: true, q: 1, en: 'Earbuds / headphones', zh: '耳機' },
+  { id: 'ele-adapter', cat: 'electronics', w: 135, c: true, q: 1, en: 'Universal plug adapter', zh: '萬國轉接頭', match: t => t.intl },
+  { id: 'ele-esim', cat: 'electronics', w: 0, c: true, q: 1, en: 'SIM pin / eSIM QR ready', zh: '退卡針／確認 eSIM 開通', match: t => t.intl },
+  { id: 'ele-laptop', cat: 'electronics', w: 1350, c: true, q: 1, en: 'Laptop & charger', zh: '筆電與充電器', match: t => t.activities.includes('business') },
+  { id: 'ele-mouse', cat: 'electronics', w: 95, c: true, q: 1, en: 'Travel mouse / dongle', zh: '無線滑鼠／轉接器', match: t => t.activities.includes('business') },
+  { id: 'ele-camera', cat: 'electronics', w: 620, c: true, q: 1, en: 'Camera & spare lens', zh: '相機與備用鏡頭', match: t => t.activities.includes('photo') },
+  { id: 'ele-sd', cat: 'electronics', w: 45, c: true, q: 1, en: 'Memory cards & spare battery', zh: '記憶卡與備用電池', match: t => t.activities.includes('photo') },
+  { id: 'ele-tripod', cat: 'electronics', w: 480, c: false, q: 1, en: 'Compact travel tripod', zh: '輕便旅行腳架', match: t => t.activities.includes('photo') },
+
+  // --- Health & Safety ---
+  { id: 'hea-meds', cat: 'health', w: 50, c: true, q: 1, en: 'Personal medications', zh: '個人常備藥與處方藥', noteEn: 'Keep in carry-on', noteZh: '建議隨身攜帶' },
+  { id: 'hea-firstaid', cat: 'health', w: 75, c: true, q: 1, en: 'Mini first-aid kit & plasters', zh: '迷你急救包與 OK 繃', match: t => t.days >= 3 || t.activities.includes('hiking') || t.activities.includes('family') },
+  { id: 'hea-masks', cat: 'health', w: 20, c: true, q: 1, en: 'Face masks', zh: '備用口罩', match: t => t.intl || t.activities.includes('city') },
+  { id: 'hea-bug', cat: 'health', w: 70, c: false, q: 1, en: 'Insect repellent', zh: '防蚊液', match: t => t.activities.includes('hiking') || t.activities.includes('beach') || t.climate === 'hot' },
+  { id: 'hea-eyemask', cat: 'health', w: 40, c: true, q: 1, en: 'Eye mask & earplugs', zh: '眼罩與耳塞', match: t => t.intl || t.days >= 3 },
+  { id: 'hea-motion', cat: 'health', w: 20, c: true, q: 1, en: 'Motion sickness tablets', zh: '暈車／暈船藥', match: t => t.activities.includes('beach') || t.activities.includes('hiking') || t.activities.includes('family') },
+
+  // --- Gear & Accessories ---
+  { id: 'gea-bottle', cat: 'gear', w: 190, c: true, q: 1, en: 'Reusable water bottle', zh: '環保水壺' },
+  { id: 'gea-daypack', cat: 'gear', w: 260, c: true, q: 1, en: 'Packable daypack / tote', zh: '輕量隨身後背包／購物袋' },
+  { id: 'gea-sunglasses', cat: 'gear', w: 45, c: true, q: 1, en: 'Sunglasses', zh: '太陽眼鏡', match: t => t.climate === 'hot' || t.climate === 'mild' || t.activities.includes('beach') || t.activities.includes('hiking') },
+  { id: 'gea-cap', cat: 'gear', w: 80, c: true, q: 1, en: 'Sun hat / cap', zh: '遮陽帽／棒球帽', match: t => t.climate === 'hot' || t.activities.includes('beach') || t.activities.includes('hiking') },
+  { id: 'gea-umbrella', cat: 'gear', w: 240, c: true, q: 1, en: 'Compact umbrella', zh: '摺疊傘', match: t => t.rain || t.activities.includes('city') },
+  { id: 'gea-raincover', cat: 'gear', w: 90, c: false, q: 1, en: 'Pack rain cover / dry bag', zh: '背包防水套／防水袋', match: t => t.rain && t.activities.includes('hiking') },
+  { id: 'gea-poles', cat: 'gear', w: 460, c: false, q: 1, en: 'Trekking poles', zh: '登山杖', noteEn: 'Check airline rules (usually checked)', noteZh: '通常須辦理託運', match: t => t.activities.includes('hiking') },
+  { id: 'gea-headlamp', cat: 'gear', w: 85, c: true, q: 1, en: 'Headlamp', zh: '頭燈', match: t => t.activities.includes('hiking') },
+  { id: 'gea-beachbag', cat: 'gear', w: 180, c: false, q: 1, en: 'Waterproof phone pouch', zh: '手機防水袋', match: t => t.activities.includes('beach') },
+  { id: 'gea-goggles', cat: 'gear', w: 65, c: false, q: 1, en: 'Swim goggles', zh: '泳鏡', match: t => t.activities.includes('beach') },
+  { id: 'gea-lock', cat: 'gear', w: 70, c: true, q: 1, en: 'Padlock / gym lock', zh: '行李鎖／健身房小鎖', match: t => t.intl || t.activities.includes('gym') },
+  { id: 'gea-neckpillow', cat: 'gear', w: 230, c: true, q: 1, en: 'Neck pillow', zh: '充氣／記憶頸枕', match: t => t.intl && t.days >= 4 },
+  { id: 'gea-pen', cat: 'gear', w: 15, c: true, q: 1, en: 'Pen & small notebook', zh: '原子筆與小筆記本', match: t => t.intl || t.activities.includes('business') },
+  { id: 'gea-snacks', cat: 'gear', w: 160, c: true, q: 1, en: 'Trail snacks / kids snacks', zh: '行動糧／隨身點心', match: t => t.activities.includes('hiking') || t.activities.includes('family') },
+  { id: 'gea-diapers', cat: 'gear', w: 320, c: true, q: 1, en: 'Baby essentials & spare clothes', zh: '嬰幼兒用品與備用衣物', match: t => t.activities.includes('family') },
+  { id: 'gea-bottles', cat: 'gear', w: 210, c: true, q: 1, en: 'Kids cup & bib', zh: '兒童水杯與圍兜', match: t => t.activities.includes('family') }
+];
+
+function computePackQty(mode, trip) {
+  if (typeof mode === 'number') return mode;
+  const days = Math.max(1, Math.min(30, Math.round(Number(trip.days) || 1)));
+  const laundry = Boolean(trip.laundry);
+  switch (mode) {
+    case 'underwear':
+    case 'socks':
+      return Math.min(days + 1, laundry ? 5 : 14);
+    case 'tops':
+      return Math.min(days, laundry ? 4 : 10);
+    case 'worktops':
+      return Math.min(Math.max(1, days - (days > 2 ? 1 : 0)), laundry ? 4 : 7);
+    case 'bottoms':
+      return Math.max(1, Math.ceil(Math.min(days, laundry ? 6 : 10) / 3));
+    case 'thermals':
+      return Math.min(Math.max(1, Math.ceil(days / 2)), laundry ? 2 : 4);
+    case 'hikesocks':
+      return Math.min(Math.max(2, Math.ceil(days / 2)), 4);
+    default:
+      return 1;
+  }
+}
+
+function generatePackingItems(trip, lang = 'en') {
+  const isZh = lang === 'zh-TW';
+  const items = [];
+  for (const rule of PACK_RULES) {
+    if (rule.match && !rule.match(trip)) continue;
+    const qty = computePackQty(rule.q, trip);
+    if (qty <= 0) continue;
+    items.push({
+      id: rule.id,
+      ruleId: rule.id,
+      name: isZh ? rule.zh : rule.en,
+      category: rule.cat,
+      qty,
+      weightG: rule.w,
+      checked: false,
+      carryOn: Boolean(rule.c),
+      note: isZh ? (rule.noteZh || '') : (rule.noteEn || ''),
+      custom: false
+    });
+  }
+  return items;
+}
+
+const PACK_STARTER_TEMPLATES = [
+  {
+    id: 'starter-tokyo-autumn',
+    builtin: true,
+    nameEn: 'Tokyo Autumn Weekend',
+    nameZh: '東京秋日輕旅行',
+    trip: {
+      titleEn: 'Tokyo Autumn Weekend',
+      titleZh: '東京秋日輕旅行',
+      days: 4,
+      climate: 'cool',
+      rain: true,
+      laundry: false,
+      intl: true,
+      activities: ['city', 'photo'],
+      bagLimitG: 7000
+    },
+    preCheckedIds: ['doc-passport', 'doc-id', 'doc-wallet', 'ele-phone', 'ele-powerbank']
+  },
+  {
+    id: 'starter-business-overnight',
+    builtin: true,
+    nameEn: 'Business Trip (2 Days)',
+    nameZh: '兩天一夜商務出差',
+    trip: {
+      titleEn: 'Business Trip',
+      titleZh: '商務出差',
+      days: 2,
+      climate: 'mild',
+      rain: false,
+      laundry: false,
+      intl: false,
+      activities: ['business'],
+      bagLimitG: 7000
+    },
+    preCheckedIds: ['doc-id', 'doc-wallet', 'ele-laptop']
+  },
+  {
+    id: 'starter-alpine-hike',
+    builtin: true,
+    nameEn: 'Alpine Trail Hike (3 Days)',
+    nameZh: '高山健行三日遊',
+    trip: {
+      titleEn: 'Alpine Trail Hike',
+      titleZh: '高山健行',
+      days: 3,
+      climate: 'cool',
+      rain: true,
+      laundry: false,
+      intl: false,
+      activities: ['hiking', 'photo'],
+      bagLimitG: 10000
+    },
+    preCheckedIds: ['gea-bottle', 'hea-firstaid']
+  },
+  {
+    id: 'starter-beach-escape',
+    builtin: true,
+    nameEn: 'Island Beach Escape (5 Days)',
+    nameZh: '海島度假五日遊',
+    trip: {
+      titleEn: 'Island Beach Escape',
+      titleZh: '海島度假',
+      days: 5,
+      climate: 'hot',
+      rain: false,
+      laundry: true,
+      intl: true,
+      activities: ['beach', 'city'],
+      bagLimitG: 10000
+    },
+    preCheckedIds: ['doc-passport', 'toi-sunscreen', 'clo-swimsuit']
+  }
+];
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    PACK_CATEGORIES,
+    PACK_CLIMATES,
+    PACK_ACTIVITIES,
+    PACK_BAG_PRESETS,
+    PACK_RULES,
+    PACK_STARTER_TEMPLATES,
+    computePackQty,
+    generatePackingItems
+  };
+}
+</script>
+<script>
+'use strict';
+
+// Full bilingual (en + zh-TW) strings for PackList Beta.
+// Other shell languages fall back cleanly to English while keeping 18-language Help/install/RTL.
+const PACK_I18N = {
+  en: {
+    appName: 'PackList',
+    beta: 'Beta',
+    byline: 'by TaiOne',
+    betaNote: 'Beta build: packing checklist & generator are in English and Traditional Chinese. Full 18-language catalog will follow in v1.',
+    tabList: 'Checklist',
+    tabPlan: 'Trip Setup',
+    tabTemplates: 'Templates',
+    summarySubtitle: 'Plan by days, weather & activities — 100% offline',
+    customizeTrip: 'Edit Trip',
+    tripNameLabel: 'Trip name',
+    tripNamePlaceholder: 'e.g. Kyoto Spring Trip',
+    daysLabel: 'Duration',
+    daysUnit: 'days',
+    nightsUnit: 'nights',
+    climateLabel: 'Climate',
+    climateHot: 'Hot 25°C+',
+    climateMild: 'Mild 15–24°C',
+    climateCool: 'Cool 5–14°C',
+    climateCold: 'Cold <5°C',
+    optionsLabel: 'Conditions',
+    optRain: 'Rain likely',
+    optLaundry: 'Laundry access',
+    optIntl: 'International',
+    activitiesLabel: 'Activities',
+    actCity: 'City',
+    actBusiness: 'Business',
+    actHiking: 'Hiking',
+    actBeach: 'Beach',
+    actGym: 'Gym',
+    actPhoto: 'Photo',
+    actFormal: 'Formal',
+    actFamily: 'Family',
+    bagLimitLabel: 'Bag weight limit',
+    bagUltralight: '5 kg',
+    bagCarryon: '7 kg',
+    bagCabin: '10 kg',
+    bagChecked: '20 kg',
+    unitLabel: 'Weight unit',
+    generateBtn: 'Generate Packing List',
+    generateKeepNote: 'Custom items you added are preserved when regenerating.',
+    itemsLabel: 'items packed',
+    packedWeightLabel: 'Packed',
+    plannedWeightLabel: 'Planned',
+    carryOnWeightLabel: 'Carry-on',
+    checkedWeightLabel: 'Checked bag',
+    overLimit: 'Over limit by',
+    underLimit: 'Room left:',
+    limitLabel: 'limit',
+    filterAll: 'All',
+    filterUnpacked: 'To pack',
+    filterPacked: 'Packed',
+    filterCarryOn: 'Carry-on',
+    searchPlaceholder: 'Search items…',
+    addItemTitle: 'Quick add item',
+    addItemName: 'Item name',
+    addItemWeight: 'Unit wt',
+    addItemQty: 'Qty',
+    addItemCarryOn: 'Carry-on',
+    addItemBtn: 'Add',
+    carryOnBadge: 'Carry-on',
+    checkedBadge: 'Checked',
+    customBadge: 'Custom',
+    editBtn: 'Edit',
+    deleteBtn: 'Delete',
+    saveBtn: 'Save',
+    cancelBtn: 'Cancel',
+    notePlaceholder: 'Optional note (e.g. pack in outer pocket)',
+    itemNamePlaceholder: 'Item name',
+    uncheckAll: 'Uncheck all',
+    checkAll: 'Check all',
+    shareBtn: 'Share list',
+    copyBtn: 'Copy text',
+    resetSample: 'Load sample',
+    emptyFiltered: 'No items match this filter.',
+    emptyList: 'Your packing list is empty. Add an item or generate from Trip Setup.',
+    catDocuments: 'Documents & Essentials',
+    catClothing: 'Clothing',
+    catToiletries: 'Toiletries',
+    catElectronics: 'Electronics',
+    catHealth: 'Health & Safety',
+    catGear: 'Gear & Accessories',
+    catCustom: 'Custom Items',
+    templatesTitle: 'Saved Templates',
+    saveTemplatePlaceholder: 'Template name',
+    saveTemplateBtn: 'Save current list as template',
+    starterTitle: 'Quick Starter Templates',
+    loadBtn: 'Load',
+    exportTplBtn: 'JSON',
+    noSavedTemplates: 'No custom templates yet. Save your current trip above to reuse it anytime — completely free and offline.',
+    backupTitle: 'Backup & Restore (JSON)',
+    backupDesc: 'Everything stays on your device with zero login. Export a JSON backup to move between phone and laptop.',
+    exportBackupBtn: 'Export JSON backup',
+    importBackupBtn: 'Import JSON / template',
+    pwaCardTitle: 'Use Like a Native App',
+    pwaCardBody: 'Offline ready: on iPhone/iPad Safari tap Share → Add to Home Screen; on Android Chrome tap ⋮ → Install app.',
+    openHelpInstall: 'Install & offline guide',
+    toastGenerated: 'Packing list updated.',
+    toastItemAdded: 'Item added.',
+    toastItemDeleted: 'Item removed.',
+    toastUndo: 'Undo',
+    toastUndone: 'Restored previous state.',
+    toastUncheckedAll: 'All checkmarks cleared.',
+    toastCheckedAll: 'All items marked packed.',
+    toastTemplateSaved: 'Template saved locally.',
+    toastTemplateLoaded: 'Template loaded.',
+    toastTemplateDeleted: 'Template deleted.',
+    toastBackupExported: 'Backup JSON downloaded.',
+    toastTemplateExported: 'Template JSON downloaded.',
+    toastImportedBackup: 'Backup restored.',
+    toastImportedTemplate: 'Template imported & loaded.',
+    toastImportFailed: 'Could not read that JSON file.',
+    toastCopied: 'Checklist copied to clipboard.',
+    toastCopyFailed: 'Copy failed — try selecting the text.',
+    toastShared: 'Checklist ready to share.',
+    toastEmptyName: 'Enter a name first.',
+    toastItemSaved: 'Item updated.',
+    toastNeedTripName: 'Template name required.',
+    toastResetSample: 'Sample trip restored.',
+    decreaseQty: 'Decrease quantity',
+    increaseQty: 'Increase quantity',
+    toggleItem: 'Toggle packed status',
+    toggleCarryOn: 'Toggle carry-on or checked bag',
+    collapseCat: 'Toggle category',
+    decreaseDays: 'Decrease days',
+    increaseDays: 'Increase days',
+    customLimitLabel: 'Custom limit',
+    shareHeader: 'PackList',
+    daySingular: 'day',
+    nightSingular: 'night',
+    clearSearch: 'Clear search'
+  },
+  'zh-TW': {
+    appName: '行李打包清單',
+    beta: 'Beta',
+    byline: 'by TaiOne',
+    betaNote: 'Beta 試作版：打包清單與智慧生成提供完整繁體中文與英文介面；完整 18 語系品項庫將於正式版補齊。',
+    tabList: '打包清單',
+    tabPlan: '行程設定',
+    tabTemplates: '模板備份',
+    summarySubtitle: '依天數、氣候與活動一鍵生成 · 100% 離線',
+    customizeTrip: '調整行程',
+    tripNameLabel: '行程名稱',
+    tripNamePlaceholder: '例如：京都賞楓四日遊',
+    daysLabel: '行程天數',
+    daysUnit: '天',
+    nightsUnit: '夜',
+    climateLabel: '當地氣候',
+    climateHot: '炎熱 25°C+',
+    climateMild: '舒適 15–24°C',
+    climateCool: '微涼 5–14°C',
+    climateCold: '寒冷 <5°C',
+    optionsLabel: '行程條件',
+    optRain: '可能下雨',
+    optLaundry: '可洗衣服',
+    optIntl: '出國行程',
+    activitiesLabel: '活動類型',
+    actCity: '城市觀光',
+    actBusiness: '商務出差',
+    actHiking: '登山健行',
+    actBeach: '海邊戲水',
+    actGym: '運動健身',
+    actPhoto: '攝影裝備',
+    actFormal: '正式場合',
+    actFamily: '親子同行',
+    bagLimitLabel: '行李限重目標',
+    bagUltralight: '5 kg',
+    bagCarryon: '7 kg',
+    bagCabin: '10 kg',
+    bagChecked: '20 kg',
+    unitLabel: '重量單位',
+    generateBtn: '一鍵生成行李清單',
+    generateKeepNote: '重新生成時會保留你手動新增的自訂品項。',
+    itemsLabel: '已打包',
+    packedWeightLabel: '已裝箱',
+    plannedWeightLabel: '預計總重',
+    carryOnWeightLabel: '隨身登機',
+    checkedWeightLabel: '託運行李',
+    overLimit: '超出限重',
+    underLimit: '尚餘額度：',
+    limitLabel: '限重',
+    filterAll: '全部',
+    filterUnpacked: '未打包',
+    filterPacked: '已打包',
+    filterCarryOn: '隨身',
+    searchPlaceholder: '搜尋行李品項…',
+    addItemTitle: '快速新增品項',
+    addItemName: '品項名稱',
+    addItemWeight: '單重',
+    addItemQty: '數量',
+    addItemCarryOn: '隨身',
+    addItemBtn: '新增',
+    carryOnBadge: '隨身',
+    checkedBadge: '託運',
+    customBadge: '自訂',
+    editBtn: '編輯',
+    deleteBtn: '刪除',
+    saveBtn: '儲存',
+    cancelBtn: '取消',
+    notePlaceholder: '選填備註（例如：放外側口袋）',
+    itemNamePlaceholder: '品項名稱',
+    uncheckAll: '全部取消勾選',
+    checkAll: '全部勾選',
+    shareBtn: '分享清單',
+    copyBtn: '複製文字',
+    resetSample: '重載範例',
+    emptyFiltered: '沒有符合目前篩選條件的品項。',
+    emptyList: '目前清單是空的，可手動新增品項或從「行程設定」一鍵生成。',
+    catDocuments: '證件與重要物品',
+    catClothing: '衣物鞋帽',
+    catToiletries: '盥洗與保養',
+    catElectronics: '電子與充電',
+    catHealth: '藥品與防護',
+    catGear: '旅行裝備與配件',
+    catCustom: '自訂品項',
+    templatesTitle: '已儲存的自訂模板',
+    saveTemplatePlaceholder: '輸入模板名稱',
+    saveTemplateBtn: '將目前清單存為模板',
+    starterTitle: '精選起始模板',
+    loadBtn: '載入',
+    exportTplBtn: 'JSON',
+    noSavedTemplates: '尚未儲存自訂模板。將目前行程儲存後，免登入、永久離線重複套用。',
+    backupTitle: 'JSON 備份與還原',
+    backupDesc: '所有清單與模板僅儲存在本機瀏覽器，零上傳、免註冊。可一鍵匯出 JSON 備份或跨裝置匯入。',
+    exportBackupBtn: '匯出 JSON 備份',
+    importBackupBtn: '匯入 JSON／模板',
+    pwaCardTitle: '加入主畫面，離線秒開',
+    pwaCardBody: 'iPhone／iPad Safari 點「分享」→「加入主畫面」；Android Chrome 點「⋮」→「安裝應用程式」。',
+    openHelpInstall: '查看安裝與離線說明',
+    toastGenerated: '已更新行李清單。',
+    toastItemAdded: '已新增品項。',
+    toastItemDeleted: '已刪除品項。',
+    toastUndo: '復原',
+    toastUndone: '已還原上一步操作。',
+    toastUncheckedAll: '已清除所有勾選狀態。',
+    toastCheckedAll: '已全部標記為已打包。',
+    toastTemplateSaved: '已儲存本機模板。',
+    toastTemplateLoaded: '已載入模板。',
+    toastTemplateDeleted: '已刪除模板。',
+    toastBackupExported: '已下載 JSON 備份檔。',
+    toastTemplateExported: '已下載模板 JSON 檔。',
+    toastImportedBackup: '已成功還原 JSON 備份。',
+    toastImportedTemplate: '已匯入並載入模板。',
+    toastImportFailed: '無法讀取此 JSON 檔案，請確認格式正確。',
+    toastCopied: '已複製行李清單文字。',
+    toastCopyFailed: '複製失敗，請手動選取複製。',
+    toastShared: '已準備好分享內容。',
+    toastEmptyName: '請先輸入品項名稱。',
+    toastItemSaved: '已更新品項。',
+    toastNeedTripName: '請先輸入模板名稱。',
+    toastResetSample: '已重載範例行程。',
+    decreaseQty: '減少數量',
+    increaseQty: '增加數量',
+    toggleItem: '切換打包狀態',
+    toggleCarryOn: '切換隨身或託運',
+    collapseCat: '摺疊或展開分類',
+    decreaseDays: '減少天數',
+    increaseDays: '增加天數',
+    customLimitLabel: '自訂限重',
+    shareHeader: '行李打包清單',
+    daySingular: '天',
+    nightSingular: '夜',
+    clearSearch: '清除搜尋'
+  }
+};
+
+function getPackStrings(lang) {
+  return PACK_I18N[lang === 'zh-TW' ? 'zh-TW' : 'en'];
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = { PACK_I18N, getPackStrings };
+}
+</script>
+<script>
+'use strict';
+
+(() => {
+  const el = id => document.getElementById(id);
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const LANG_KEY = 'pack-list.language';
+  const STATE_KEY = 'pack-list.state';
+  const TPL_KEY = 'pack-list.templates';
+  const GRAMS_PER_LB = 453.59237;
+  const GRAMS_PER_OZ = 28.349523125;
+
+  const ICONS = {
+    hot: ['M12 3v2M12 19v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M3 12h2M19 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4', 'circle:12,12,4'],
+    mild: ['M12 4v1.5M5.6 7.6l1.1 1.1M4 14h1.5', 'M8.5 14a4 4 0 0 1 7.6-1.4A3.2 3.2 0 1 1 17 19H8a3.5 3.5 0 0 1 .5-6.9Z'],
+    cool: ['M9.6 20H18a3.5 3.5 0 0 0 .5-7 5 5 0 0 0-9.6-1.3A3.5 3.5 0 0 0 4 15.1'],
+    cold: ['M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9 4.9 19.1'],
+    city: ['M4 21V9l5-3v15M9 21V4l6 3v14M15 21V11l5-2v12'],
+    business: ['rect:3,7,18,13,2', 'M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18'],
+    hiking: ['m3 20 7-12 4 6 3-5 4 11Z'],
+    beach: ['M12 3v9M4 12a8 8 0 0 1 16 0Z', 'M3 19c2 1.2 4 1.2 6 0s4-1.2 6 0 4 1.2 6 0'],
+    gym: ['M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12'],
+    photo: ['rect:3,6,18,13,2', 'M8 6l1.5-2h5L16 6', 'circle:12,12.5,3.2'],
+    formal: ['M12 3l3 4-3 14-3-14 3-4Z', 'M9.5 7h5'],
+    family: ['circle:9,7,2.5', 'circle:16.5,9,2', 'M4.5 20v-2a4.5 4.5 0 0 1 9 0v2M13.5 20v-1.5a3.5 3.5 0 0 1 6.5 0V20'],
+    documents: ['rect:4,3,16,18,2', 'M8 8h8M8 12h8M8 16h5'],
+    clothing: ['M8 4 4 7l2 4 2-1.5V20h8V9.5L18 11l2-4-4-3a4 4 0 0 1-8 0Z'],
+    toiletries: ['M9 3h6v3H9zM7 6h10l-1 14a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1L7 6Z', 'M10 12h4'],
+    electronics: ['M13 2 4 14h7l-1 8 10-12h-7l0-8Z'],
+    health: ['M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10Z', 'M12 9v5M9.5 11.5h5'],
+    gear: ['circle:12,12,8.5', 'M12 3.5v4M12 16.5v4M3.5 12h4M16.5 12h4'],
+    custom: ['M12 5v14M5 12h14'],
+    check: ['m5 12 4.5 4.5L19 7'],
+    chevron: ['m6 9 6 6 6-6'],
+    edit: ['M12 20h9', 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'],
+    trash: ['M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6']
+  };
+
+  function makeSvg(name, cls) {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.8');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    if (cls) svg.setAttribute('class', cls);
+    const defs = ICONS[name] || ICONS.custom;
+    for (const def of defs) {
+      if (def.startsWith('circle:')) {
+        const [cx, cy, r] = def.slice(7).split(',');
+        const c = document.createElementNS(SVG_NS, 'circle');
+        c.setAttribute('cx', cx);
+        c.setAttribute('cy', cy);
+        c.setAttribute('r', r);
+        svg.append(c);
+      } else if (def.startsWith('rect:')) {
+        const [x, y, w, h, rx] = def.slice(5).split(',');
+        const r = document.createElementNS(SVG_NS, 'rect');
+        r.setAttribute('x', x);
+        r.setAttribute('y', y);
+        r.setAttribute('width', w);
+        r.setAttribute('height', h);
+        r.setAttribute('rx', rx);
+        svg.append(r);
+      } else {
+        const p = document.createElementNS(SVG_NS, 'path');
+        p.setAttribute('d', def);
+        svg.append(p);
+      }
+    }
+    return svg;
+  }
+
+  function safeGet(key) {
+    try { return localStorage.getItem('archive:pack-list:v001:' + key); } catch { return null; }
+  }
+  function safeSet(key, val) {
+    try { localStorage.setItem('archive:pack-list:v001:' + key, val); } catch {}
+  }
+  function safeRemove(key) {
+    try { localStorage.removeItem('archive:pack-list:v001:' + key); } catch {}
+  }
+
+  function uid(prefix = 'id') {
+    return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+  }
+
+  function clampInt(value, min, max, fallback) {
+    const n = Math.round(Number(value));
+    return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
+  }
+
+  function cleanStr(value, maxLen = 80) {
+    return typeof value === 'string' ? value.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').trim().slice(0, maxLen) : '';
+  }
+
+  function buildRuleMap() {
+    const map = new Map();
+    for (const r of PACK_RULES) map.set(r.id, r);
+    return map;
+  }
+  const RULE_MAP = buildRuleMap();
+
+  function sanitizeTrip(raw, fallbackLang) {
+    const input = raw && typeof raw === 'object' ? raw : {};
+    const title = cleanStr(input.title, 80) || (fallbackLang === 'zh-TW' ? '東京秋日輕旅行' : 'Tokyo Autumn Weekend');
+    const days = clampInt(input.days, 1, 30, 4);
+    const climate = PACK_CLIMATES.includes(input.climate) ? input.climate : 'cool';
+    const activities = Array.isArray(input.activities)
+      ? [...new Set(input.activities.filter(a => PACK_ACTIVITIES.includes(a)))]
+      : ['city'];
+    const bagLimitG = clampInt(input.bagLimitG, 500, 100000, 7000);
+    return {
+      title,
+      titleCustomized: Boolean(input.titleCustomized),
+      starterId: typeof input.starterId === 'string' ? input.starterId : '',
+      days,
+      climate,
+      rain: Boolean(input.rain),
+      laundry: Boolean(input.laundry),
+      intl: Boolean(input.intl),
+      activities,
+      bagLimitG
+    };
+  }
+
+  function sanitizeItem(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const name = cleanStr(raw.name, 80);
+    if (!name) return null;
+    const category = PACK_CATEGORIES.includes(raw.category) ? raw.category : 'custom';
+    const ruleId = typeof raw.ruleId === 'string' && RULE_MAP.has(raw.ruleId) ? raw.ruleId : '';
+    return {
+      id: cleanStr(raw.id, 64) || uid('item'),
+      ruleId,
+      name,
+      nameCustomized: Boolean(raw.nameCustomized),
+      category,
+      qty: clampInt(raw.qty, 1, 99, 1),
+      weightG: clampInt(raw.weightG, 0, 50000, 0),
+      checked: Boolean(raw.checked),
+      carryOn: Boolean(raw.carryOn),
+      note: cleanStr(raw.note, 160),
+      noteCustomized: Boolean(raw.noteCustomized),
+      custom: Boolean(raw.custom)
+    };
+  }
+
+  function buildStarterState(starter, lang) {
+    const isZh = lang === 'zh-TW';
+    const trip = {
+      title: isZh ? starter.trip.titleZh : starter.trip.titleEn,
+      titleCustomized: false,
+      starterId: starter.id,
+      days: starter.trip.days,
+      climate: starter.trip.climate,
+      rain: starter.trip.rain,
+      laundry: starter.trip.laundry,
+      intl: starter.trip.intl,
+      activities: [...starter.trip.activities],
+      bagLimitG: starter.trip.bagLimitG
+    };
+    const checkedSet = new Set(starter.preCheckedIds || []);
+    const items = generatePackingItems(trip, lang).map(item => ({
+      ...item,
+      nameCustomized: false,
+      noteCustomized: false,
+      checked: checkedSet.has(item.id)
+    }));
+    return {
+      schema: 1,
+      unit: 'kg',
+      trip,
+      items,
+      collapsed: {},
+      filter: 'all'
+    };
+  }
+
+  function sanitizeState(raw, fallbackLang) {
+    if (!raw || typeof raw !== 'object') return null;
+    if (!raw.trip || !Array.isArray(raw.items)) return null;
+    const trip = sanitizeTrip(raw.trip, fallbackLang);
+    const items = [];
+    const seen = new Set();
+    for (const entry of raw.items.slice(0, 400)) {
+      const clean = sanitizeItem(entry);
+      if (!clean) continue;
+      if (seen.has(clean.id)) clean.id = uid('item');
+      seen.add(clean.id);
+      items.push(clean);
+    }
+    const collapsed = {};
+    if (raw.collapsed && typeof raw.collapsed === 'object') {
+      for (const cat of PACK_CATEGORIES) {
+        if (raw.collapsed[cat] === true) collapsed[cat] = true;
+      }
+    }
+    const filter = ['all', 'unpacked', 'packed', 'carryon'].includes(raw.filter) ? raw.filter : 'all';
+    return {
+      schema: 1,
+      unit: raw.unit === 'lb' ? 'lb' : 'kg',
+      trip,
+      items,
+      collapsed,
+      filter
+    };
+  }
+
+  function sanitizeTemplate(raw, fallbackLang) {
+    if (!raw || typeof raw !== 'object') return null;
+    const name = cleanStr(raw.name, 60);
+    if (!name || !raw.trip || !Array.isArray(raw.items)) return null;
+    const trip = sanitizeTrip(raw.trip, fallbackLang);
+    const items = raw.items.slice(0, 400).map(sanitizeItem).filter(Boolean);
+    return {
+      id: cleanStr(raw.id, 64) || uid('tpl'),
+      name,
+      unit: raw.unit === 'lb' ? 'lb' : 'kg',
+      updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt.slice(0, 32) : new Date().toISOString(),
+      trip,
+      items
+    };
+  }
+
+  // Language initialization following webapp-kit priority rules.
+  const languageSelect = el('language');
+  let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+  if (!choice) choice = matchLanguage(safeGet(LANG_KEY));
+
+  function activeShellLang() {
+    return choice || detectLanguage(navigator.languages, navigator.language);
+  }
+  function activeUi() {
+    return getPackStrings(activeShellLang());
+  }
+  function isZhUi() {
+    return activeShellLang() === 'zh-TW';
+  }
+
+  function loadState() {
+    const raw = safeGet(STATE_KEY);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        const clean = sanitizeState(parsed, activeShellLang());
+        if (clean) return clean;
+      } catch {}
+    }
+    return buildStarterState(PACK_STARTER_TEMPLATES[0], activeShellLang());
+  }
+
+  function loadTemplates() {
+    const raw = safeGet(TPL_KEY);
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.slice(0, 60).map(t => sanitizeTemplate(t, activeShellLang())).filter(Boolean);
+    } catch {
+      return [];
+    }
+  }
+
+  let state = loadState();
+  let templates = loadTemplates();
+  let searchQuery = '';
+  let editingItemId = null;
+  let newItemCarryOn = true;
+  let mobileTab = 'list';
+  let undoSnapshot = null;
+  let toastTimer = 0;
+
+  window.isEditingItem = () => editingItemId !== null;
+
+  function persistState() {
+    safeSet(STATE_KEY, JSON.stringify(state));
+  }
+  function persistTemplates() {
+    safeSet(TPL_KEY, JSON.stringify(templates));
+  }
+
+  function showToast(message, undoHandler = null, durationMs = 2600) {
+    const toast = el('toast');
+    const text = el('toastText');
+    const undoBtn = el('toastUndoBtn');
+    if (!toast || !text || !undoBtn) return;
+    clearTimeout(toastTimer);
+    text.textContent = String(message ?? '');
+    if (undoHandler) {
+      undoSnapshot = undoHandler;
+      undoBtn.textContent = activeUi().toastUndo;
+      undoBtn.hidden = false;
+    } else {
+      undoSnapshot = null;
+      undoBtn.hidden = true;
+    }
+    if (typeof toast.showPopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+      try { toast.showPopover(); } catch {}
+    }
+    toast.classList.add('show');
+    toastTimer = setTimeout(() => {
+      toast.classList.remove('show');
+      undoBtn.hidden = true;
+      undoSnapshot = null;
+      if (typeof toast.hidePopover === 'function') {
+        try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+      }
+    }, undoHandler ? Math.max(durationMs, 4200) : durationMs);
+  }
+
+  el('toastUndoBtn').onclick = () => {
+    if (!undoSnapshot) return;
+    const restore = undoSnapshot;
+    undoSnapshot = null;
+    clearTimeout(toastTimer);
+    el('toastUndoBtn').hidden = true;
+    restore();
+    showToast(activeUi().toastUndone, null, 1800);
+  };
+
+  function captureSnapshot() {
+    return {
+      state: JSON.parse(JSON.stringify(state)),
+      templates: JSON.parse(JSON.stringify(templates))
+    };
+  }
+  function makeUndoRestore(snap) {
+    return () => {
+      state = snap.state;
+      templates = snap.templates;
+      editingItemId = null;
+      persistState();
+      persistTemplates();
+      renderAll();
+    };
+  }
+
+  // Weight formatting (internal grams -> kg/g or lb/oz)
+  function formatMajorWeight(grams) {
+    const g = Math.max(0, Number(grams) || 0);
+    if (state.unit === 'lb') {
+      return (g / GRAMS_PER_LB).toFixed(2) + ' lb';
+    }
+    return (g / 1000).toFixed(2) + ' kg';
+  }
+  function formatItemWeight(grams) {
+    const g = Math.max(0, Number(grams) || 0);
+    if (g === 0) return '—';
+    if (state.unit === 'lb') {
+      const oz = g / GRAMS_PER_OZ;
+      if (oz < 16) return oz.toFixed(1) + ' oz';
+      return (g / GRAMS_PER_LB).toFixed(2) + ' lb';
+    }
+    if (g < 1000) return Math.round(g) + ' g';
+    return (g / 1000).toFixed(2) + ' kg';
+  }
+  function formatLimitInput(grams) {
+    if (state.unit === 'lb') return Number((grams / GRAMS_PER_LB).toFixed(1));
+    return Number((grams / 1000).toFixed(1));
+  }
+  function unitToGrams(value) {
+    const num = Number(value);
+    if (!Number.isFinite(num) || num < 0) return 0;
+    return state.unit === 'lb' ? Math.round(num * GRAMS_PER_OZ) : Math.round(num);
+  }
+  function limitInputToGrams(value) {
+    const num = Number(value);
+    if (!Number.isFinite(num) || num <= 0) return 7000;
+    return state.unit === 'lb'
+      ? clampInt(num * GRAMS_PER_LB, 500, 100000, 7000)
+      : clampInt(num * 1000, 500, 100000, 7000);
+  }
+
+  function catLabel(cat, ui) {
+    const key = 'cat' + cat[0].toUpperCase() + cat.slice(1);
+    return ui[key] || cat;
+  }
+  function climateLabel(c, ui) {
+    return ui['climate' + c[0].toUpperCase() + c.slice(1)] || c;
+  }
+  function activityLabel(a, ui) {
+    return ui['act' + a[0].toUpperCase() + a.slice(1)] || a;
+  }
+
+  function syncBuiltinNamesToLanguage() {
+    const zh = isZhUi();
+    if (!state.trip.titleCustomized && state.trip.starterId) {
+      const starter = PACK_STARTER_TEMPLATES.find(s => s.id === state.trip.starterId);
+      if (starter) state.trip.title = zh ? starter.trip.titleZh : starter.trip.titleEn;
+    }
+    for (const item of state.items) {
+      if (!item.ruleId) continue;
+      const rule = RULE_MAP.get(item.ruleId);
+      if (!rule) continue;
+      if (!item.nameCustomized) item.name = zh ? rule.zh : rule.en;
+      if (!item.noteCustomized) item.note = zh ? (rule.noteZh || '') : (rule.noteEn || '');
+    }
+  }
+
+  // Language dropdown setup
+  languageSelect.add(new Option('', 'auto'));
+  for (const [code, text] of Object.entries(messages)) {
+    languageSelect.add(new Option(text.name, code));
+  }
+
+  function applyTranslations() {
+    const code = activeShellLang();
+    const shell = messages[code];
+    const ui = getPackStrings(code);
+    document.documentElement.lang = code;
+    document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+    document.title = ui.appName;
+    languageSelect.options[0].textContent = shell.auto;
+    languageSelect.value = choice || 'auto';
+    for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', shell[id]);
+    for (const node of document.querySelectorAll('[data-text]')) {
+      node.textContent = shell[node.dataset.text];
+    }
+    for (const node of document.querySelectorAll('[data-i18n]')) {
+      node.textContent = ui[node.dataset.i18n] || node.textContent;
+    }
+    el('appTitle').textContent = ui.appName;
+    el('version').textContent = RELEASE + ' · ' + ui.beta;
+    el('byline').textContent = ui.byline;
+    el('tripName').placeholder = ui.tripNamePlaceholder;
+    el('templateNameInput').placeholder = ui.saveTemplatePlaceholder;
+    el('searchInput').placeholder = ui.searchPlaceholder;
+    el('newItemName').placeholder = ui.addItemName;
+    el('clearSearchBtn').setAttribute('aria-label', ui.clearSearch);
+    el('daysMinus').setAttribute('aria-label', ui.decreaseDays);
+    el('daysPlus').setAttribute('aria-label', ui.increaseDays);
+    const fb = el('feedback');
+    if (fb) {
+      const params = new URLSearchParams({ app: 'pack-list', v: RELEASE, lang: code });
+      fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+    }
+  }
+
+  languageSelect.onchange = () => {
+    choice = matchLanguage(languageSelect.value);
+    if (choice) safeSet(LANG_KEY, choice);
+    else safeRemove(LANG_KEY);
+    if (location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(null, '', url);
+    }
+    syncBuiltinNamesToLanguage();
+    persistState();
+    applyTranslations();
+    renderAll();
+  };
+  window.addEventListener('languagechange', () => {
+    if (!choice) {
+      syncBuiltinNamesToLanguage();
+      applyTranslations();
+      renderAll();
+    }
+  });
+
+  // Render trip generator controls
+  function renderPlanControls() {
+    const ui = activeUi();
+    const t = state.trip;
+    el('tripName').value = t.title;
+    el('tripDays').value = String(t.days);
+    const nights = Math.max(0, t.days - 1);
+    el('nightsPreview').textContent = nights + ' ' + (nights === 1 ? ui.nightSingular : ui.nightsUnit);
+
+    el('unitKg').classList.toggle('active', state.unit === 'kg');
+    el('unitKg').setAttribute('aria-pressed', String(state.unit === 'kg'));
+    el('unitLb').classList.toggle('active', state.unit === 'lb');
+    el('unitLb').setAttribute('aria-pressed', String(state.unit === 'lb'));
+
+    el('optRain').setAttribute('aria-pressed', String(t.rain));
+    el('optLaundry').setAttribute('aria-pressed', String(t.laundry));
+    el('optIntl').setAttribute('aria-pressed', String(t.intl));
+
+    const climateGroup = el('climateGroup');
+    climateGroup.replaceChildren();
+    for (const c of PACK_CLIMATES) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toggle-chip';
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', String(t.climate === c));
+      btn.append(makeSvg(c), document.createTextNode(climateLabel(c, ui)));
+      btn.onclick = () => {
+        state.trip.climate = c;
+        persistState();
+        renderPlanControls();
+        renderSummary();
+      };
+      climateGroup.append(btn);
+    }
+
+    const actGroup = el('activityGroup');
+    actGroup.replaceChildren();
+    for (const a of PACK_ACTIVITIES) {
+      const active = t.activities.includes(a);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toggle-chip';
+      btn.setAttribute('aria-pressed', String(active));
+      btn.append(makeSvg(a), document.createTextNode(activityLabel(a, ui)));
+      btn.onclick = () => {
+        const idx = state.trip.activities.indexOf(a);
+        if (idx >= 0) state.trip.activities.splice(idx, 1);
+        else state.trip.activities.push(a);
+        persistState();
+        renderPlanControls();
+        renderSummary();
+      };
+      actGroup.append(btn);
+    }
+
+    const bagPresets = el('bagPresets');
+    bagPresets.replaceChildren();
+    for (const [key, grams] of Object.entries(PACK_BAG_PRESETS)) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'bag-preset-btn' + (t.bagLimitG === grams ? ' active' : '');
+      btn.textContent = state.unit === 'lb'
+        ? (grams / GRAMS_PER_LB).toFixed(0) + ' lb'
+        : ui['bag' + key[0].toUpperCase() + key.slice(1)];
+      btn.onclick = () => {
+        state.trip.bagLimitG = grams;
+        persistState();
+        renderPlanControls();
+        renderSummary();
+      };
+      bagPresets.append(btn);
+    }
+
+    el('bagLimitDisplay').textContent = formatMajorWeight(t.bagLimitG);
+    el('bagLimitInput').value = String(formatLimitInput(t.bagLimitG));
+    el('bagLimitUnit').textContent = state.unit;
+    el('newItemUnitLabel').textContent = state.unit === 'lb' ? 'oz' : 'g';
+    el('newItemWeight').placeholder = state.unit === 'lb' ? 'oz' : 'g';
+
+    const catSelect = el('newItemCat');
+    const prevCat = catSelect.value || 'custom';
+    catSelect.replaceChildren();
+    for (const cat of PACK_CATEGORIES) {
+      catSelect.add(new Option(catLabel(cat, ui), cat));
+    }
+    catSelect.value = PACK_CATEGORIES.includes(prevCat) ? prevCat : 'custom';
+  }
+
+  function renderSummary() {
+    const ui = activeUi();
+    const t = state.trip;
+    el('activeTripTitle').textContent = t.title;
+    const parts = [
+      t.days + ' ' + (t.days === 1 ? ui.daySingular : ui.daysUnit),
+      climateLabel(t.climate, ui)
+    ];
+    if (t.rain) parts.push(ui.optRain);
+    if (t.intl) parts.push(ui.optIntl);
+    if (t.activities.length) parts.push(t.activities.map(a => activityLabel(a, ui)).join(' · '));
+    el('activeTripMeta').textContent = parts.join(' · ');
+
+    const totalItems = state.items.length;
+    const packedItems = state.items.filter(i => i.checked).length;
+    let totalG = 0, packedG = 0, carryG = 0, checkedG = 0;
+    for (const item of state.items) {
+      const wt = item.weightG * item.qty;
+      totalG += wt;
+      if (item.checked) packedG += wt;
+      if (item.carryOn) carryG += wt;
+      else checkedG += wt;
+    }
+
+    el('packedCount').textContent = String(packedItems);
+    el('totalCount').textContent = String(totalItems);
+    el('itemsBar').style.width = totalItems ? Math.round((packedItems / totalItems) * 100) + '%' : '0%';
+
+    el('totalWeight').textContent = formatMajorWeight(totalG);
+    el('summaryLimit').textContent = formatMajorWeight(t.bagLimitG);
+    el('packedWeight').textContent = formatMajorWeight(packedG);
+    el('carryOnWeight').textContent = formatMajorWeight(carryG);
+    el('checkedWeight').textContent = formatMajorWeight(checkedG);
+
+    const diffG = t.bagLimitG - totalG;
+    const pct = t.bagLimitG > 0 ? Math.min(100, Math.round((totalG / t.bagLimitG) * 100)) : 0;
+    const weightBar = el('weightBar');
+    weightBar.style.width = pct + '%';
+    weightBar.classList.toggle('over', diffG < 0);
+
+    const status = el('limitStatus');
+    if (diffG < 0) {
+      status.textContent = ui.overLimit + ' ' + formatMajorWeight(-diffG);
+      status.classList.add('over');
+    } else {
+      status.textContent = ui.underLimit + ' ' + formatMajorWeight(diffG);
+      status.classList.remove('over');
+    }
+  }
+
+  function renderFilterBar() {
+    const ui = activeUi();
+    const group = el('filterGroup');
+    group.replaceChildren();
+    const filters = [
+      ['all', ui.filterAll],
+      ['unpacked', ui.filterUnpacked],
+      ['packed', ui.filterPacked],
+      ['carryon', ui.filterCarryOn]
+    ];
+    for (const [key, label] of filters) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'filter-pill' + (state.filter === key ? ' active' : '');
+      btn.setAttribute('aria-pressed', String(state.filter === key));
+      btn.textContent = label;
+      btn.onclick = () => {
+        state.filter = key;
+        persistState();
+        renderFilterBar();
+        renderChecklist();
+      };
+      group.append(btn);
+    }
+    el('clearSearchBtn').hidden = !searchQuery;
+  }
+
+  function matchesFilter(item) {
+    if (state.filter === 'unpacked' && item.checked) return false;
+    if (state.filter === 'packed' && !item.checked) return false;
+    if (state.filter === 'carryon' && !item.carryOn) return false;
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      const hay = (item.name + ' ' + item.note).toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }
+
+  function renderItemEditor(item, ui) {
+    const box = document.createElement('div');
+    box.className = 'item-editor';
+
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.maxLength = 80;
+    nameInput.value = item.name;
+    nameInput.placeholder = ui.itemNamePlaceholder;
+    nameInput.className = 'full';
+    nameInput.setAttribute('aria-label', ui.itemNamePlaceholder);
+
+    const catSel = document.createElement('select');
+    catSel.setAttribute('aria-label', 'Category');
+    for (const cat of PACK_CATEGORIES) catSel.add(new Option(catLabel(cat, ui), cat));
+    catSel.value = item.category;
+
+    const wtInput = document.createElement('input');
+    wtInput.type = 'number';
+    wtInput.min = '0';
+    wtInput.max = '50000';
+    wtInput.step = state.unit === 'lb' ? '0.5' : '10';
+    wtInput.inputMode = 'decimal';
+    wtInput.value = state.unit === 'lb'
+      ? String(Number((item.weightG / GRAMS_PER_OZ).toFixed(1)))
+      : String(item.weightG);
+    wtInput.placeholder = state.unit === 'lb' ? 'oz' : 'g';
+    wtInput.setAttribute('aria-label', ui.addItemWeight + ' (' + (state.unit === 'lb' ? 'oz' : 'g') + ')');
+
+    const noteInput = document.createElement('input');
+    noteInput.type = 'text';
+    noteInput.maxLength = 160;
+    noteInput.value = item.note;
+    noteInput.placeholder = ui.notePlaceholder;
+    noteInput.className = 'full';
+    noteInput.setAttribute('aria-label', ui.notePlaceholder);
+
+    const actions = document.createElement('div');
+    actions.className = 'editor-actions';
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'btn-secondary';
+    cancelBtn.textContent = ui.cancelBtn;
+    cancelBtn.onclick = () => {
+      editingItemId = null;
+      renderChecklist();
+    };
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'btn-primary';
+    saveBtn.textContent = ui.saveBtn;
+    saveBtn.onclick = () => {
+      const nextName = cleanStr(nameInput.value, 80);
+      if (!nextName) {
+        showToast(ui.toastEmptyName);
+        nameInput.focus();
+        return;
+      }
+      const nextNote = cleanStr(noteInput.value, 160);
+      if (nextName !== item.name) item.nameCustomized = true;
+      if (nextNote !== item.note) item.noteCustomized = true;
+      item.name = nextName;
+      item.category = PACK_CATEGORIES.includes(catSel.value) ? catSel.value : item.category;
+      item.weightG = clampInt(unitToGrams(wtInput.value), 0, 50000, item.weightG);
+      item.note = nextNote;
+      editingItemId = null;
+      persistState();
+      renderSummary();
+      renderChecklist();
+      showToast(ui.toastItemSaved);
+    };
+    actions.append(cancelBtn, saveBtn);
+    box.append(nameInput, catSel, wtInput, noteInput, actions);
+    return box;
+  }
+
+  function renderChecklist() {
+    const ui = activeUi();
+    const container = el('checklistContainer');
+    const empty = el('emptyState');
+    container.replaceChildren();
+
+    const filtered = state.items.filter(matchesFilter);
+    if (!state.items.length) {
+      empty.textContent = ui.emptyList;
+      empty.hidden = false;
+      return;
+    }
+    if (!filtered.length) {
+      empty.textContent = ui.emptyFiltered;
+      empty.hidden = false;
+      return;
+    }
+    empty.hidden = true;
+
+    for (const cat of PACK_CATEGORIES) {
+      const groupItems = filtered.filter(i => i.category === cat);
+      if (!groupItems.length) continue;
+      const card = document.createElement('div');
+      card.className = 'cat-card';
+
+      const packedInCat = groupItems.filter(i => i.checked).length;
+      const catWeightG = groupItems.reduce((sum, i) => sum + i.weightG * i.qty, 0);
+      const isCollapsed = Boolean(state.collapsed[cat]);
+
+      const head = document.createElement('button');
+      head.type = 'button';
+      head.className = 'cat-head';
+      head.setAttribute('aria-expanded', String(!isCollapsed));
+      head.setAttribute('aria-label', ui.collapseCat + ': ' + catLabel(cat, ui));
+      const titleWrap = document.createElement('span');
+      titleWrap.className = 'cat-title-wrap';
+      titleWrap.append(makeSvg(cat), document.createTextNode(catLabel(cat, ui)));
+      const meta = document.createElement('span');
+      meta.className = 'cat-meta num';
+      meta.append(
+        document.createTextNode(packedInCat + '/' + groupItems.length + ' · ' + formatItemWeight(catWeightG)),
+        makeSvg('chevron', 'cat-chevron')
+      );
+      head.append(titleWrap, meta);
+      head.onclick = () => {
+        state.collapsed[cat] = !state.collapsed[cat];
+        persistState();
+        renderChecklist();
+      };
+      card.append(head);
+
+      if (!isCollapsed) {
+        const ul = document.createElement('ul');
+        ul.className = 'cat-list';
+        for (const item of groupItems) {
+          const li = document.createElement('li');
+          li.className = 'item-row' + (item.checked ? ' checked' : '');
+
+          const checkBtn = document.createElement('button');
+          checkBtn.type = 'button';
+          checkBtn.className = 'check-btn';
+          checkBtn.setAttribute('aria-pressed', String(item.checked));
+          checkBtn.setAttribute('aria-label', ui.toggleItem + ': ' + item.name);
+          const box = document.createElement('span');
+          box.className = 'check-box';
+          box.append(makeSvg('check'));
+          checkBtn.append(box);
+          checkBtn.onclick = () => {
+            item.checked = !item.checked;
+            persistState();
+            renderSummary();
+            renderChecklist();
+          };
+
+          const body = document.createElement('div');
+          body.className = 'item-body';
+          const titleLine = document.createElement('div');
+          titleLine.className = 'item-title-line';
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'item-name';
+          nameSpan.textContent = item.name;
+          titleLine.append(nameSpan);
+
+          const bagBtn = document.createElement('button');
+          bagBtn.type = 'button';
+          bagBtn.className = 'badge-btn' + (item.carryOn ? ' carry' : '');
+          bagBtn.textContent = item.carryOn ? ui.carryOnBadge : ui.checkedBadge;
+          bagBtn.setAttribute('aria-label', ui.toggleCarryOn + ': ' + item.name);
+          bagBtn.onclick = () => {
+            item.carryOn = !item.carryOn;
+            persistState();
+            renderSummary();
+            renderChecklist();
+          };
+          titleLine.append(bagBtn);
+
+          if (item.custom) {
+            const cBadge = document.createElement('span');
+            cBadge.className = 'badge-custom';
+            cBadge.textContent = ui.customBadge;
+            titleLine.append(cBadge);
+          }
+          body.append(titleLine);
+
+          if (item.note) {
+            const note = document.createElement('span');
+            note.className = 'item-note';
+            note.textContent = item.note;
+            body.append(note);
+          }
+
+          const controls = document.createElement('div');
+          controls.className = 'item-controls';
+
+          const qtyStep = document.createElement('div');
+          qtyStep.className = 'qty-stepper';
+          const minus = document.createElement('button');
+          minus.type = 'button';
+          minus.className = 'qty-btn';
+          minus.textContent = '−';
+          minus.setAttribute('aria-label', ui.decreaseQty + ': ' + item.name);
+          minus.onclick = () => {
+            if (item.qty > 1) {
+              item.qty -= 1;
+              persistState();
+              renderSummary();
+              renderChecklist();
+            }
+          };
+          const qVal = document.createElement('span');
+          qVal.className = 'qty-val num';
+          qVal.textContent = String(item.qty);
+          const plus = document.createElement('button');
+          plus.type = 'button';
+          plus.className = 'qty-btn';
+          plus.textContent = '+';
+          plus.setAttribute('aria-label', ui.increaseQty + ': ' + item.name);
+          plus.onclick = () => {
+            item.qty = Math.min(99, item.qty + 1);
+            persistState();
+            renderSummary();
+            renderChecklist();
+          };
+          qtyStep.append(minus, qVal, plus);
+
+          const wtSpan = document.createElement('span');
+          wtSpan.className = 'item-wt num';
+          wtSpan.textContent = formatItemWeight(item.weightG * item.qty);
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'row-icon-btn';
+          editBtn.setAttribute('aria-label', ui.editBtn + ': ' + item.name);
+          editBtn.append(makeSvg('edit'));
+          editBtn.onclick = () => {
+            editingItemId = editingItemId === item.id ? null : item.id;
+            renderChecklist();
+          };
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'row-icon-btn del';
+          delBtn.setAttribute('aria-label', ui.deleteBtn + ': ' + item.name);
+          delBtn.append(makeSvg('trash'));
+          delBtn.onclick = () => {
+            const snap = captureSnapshot();
+            state.items = state.items.filter(x => x.id !== item.id);
+            if (editingItemId === item.id) editingItemId = null;
+            persistState();
+            renderSummary();
+            renderChecklist();
+            showToast(ui.toastItemDeleted, makeUndoRestore(snap));
+          };
+
+          controls.append(qtyStep, wtSpan, editBtn, delBtn);
+          li.append(checkBtn, body, controls);
+          if (editingItemId === item.id) {
+            li.append(renderItemEditor(item, ui));
+          }
+          ul.append(li);
+        }
+        card.append(ul);
+      }
+      container.append(card);
+    }
+  }
+
+  function downloadJsonFile(filename, data) {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.setAttribute('download', filename);
+    a.setAttribute('href', url);
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  function renderTemplates() {
+    const ui = activeUi();
+    const savedBox = el('savedTemplatesList');
+    savedBox.replaceChildren();
+    if (!templates.length) {
+      const p = document.createElement('p');
+      p.className = 'helper-note';
+      p.textContent = ui.noSavedTemplates;
+      savedBox.append(p);
+    } else {
+      for (const tpl of templates) {
+        const card = document.createElement('div');
+        card.className = 'tpl-item';
+        const info = document.createElement('div');
+        info.className = 'tpl-info';
+        const name = document.createElement('div');
+        name.className = 'tpl-name';
+        name.textContent = tpl.name;
+        const meta = document.createElement('div');
+        meta.className = 'tpl-meta num';
+        const wt = tpl.items.reduce((s, i) => s + i.weightG * i.qty, 0);
+        meta.textContent = tpl.trip.days + ' ' + ui.daysUnit + ' · ' + tpl.items.length + ' · ' + formatMajorWeight(wt);
+        info.append(name, meta);
+
+        const acts = document.createElement('div');
+        acts.className = 'tpl-actions';
+        const loadBtn = document.createElement('button');
+        loadBtn.type = 'button';
+        loadBtn.className = 'tpl-load';
+        loadBtn.textContent = ui.loadBtn;
+        loadBtn.onclick = () => {
+          const snap = captureSnapshot();
+          state = {
+            schema: 1,
+            unit: tpl.unit || state.unit,
+            trip: sanitizeTrip({ ...tpl.trip, title: tpl.name, titleCustomized: true, starterId: '' }, activeShellLang()),
+            items: tpl.items.map(item => ({ ...item, id: uid('item') })),
+            collapsed: {},
+            filter: 'all'
+          };
+          editingItemId = null;
+          persistState();
+          setMobileTab('list');
+          renderAll();
+          showToast(ui.toastTemplateLoaded, makeUndoRestore(snap));
+        };
+        const expBtn = document.createElement('button');
+        expBtn.type = 'button';
+        expBtn.textContent = ui.exportTplBtn;
+        expBtn.onclick = () => {
+          const slug = tpl.name.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, '-').replace(/^-|-$/g, '') || 'template';
+          downloadJsonFile('pack-list-' + slug + '.json', {
+            type: 'pack-list-template',
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            template: tpl
+          });
+          showToast(ui.toastTemplateExported);
+        };
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'tpl-del';
+        delBtn.textContent = ui.deleteBtn;
+        delBtn.onclick = () => {
+          const snap = captureSnapshot();
+          templates = templates.filter(x => x.id !== tpl.id);
+          persistTemplates();
+          renderTemplates();
+          showToast(ui.toastTemplateDeleted, makeUndoRestore(snap));
+        };
+        acts.append(loadBtn, expBtn, delBtn);
+        card.append(info, acts);
+        savedBox.append(card);
+      }
+    }
+
+    const starterBox = el('starterTemplatesList');
+    starterBox.replaceChildren();
+    const zh = isZhUi();
+    for (const starter of PACK_STARTER_TEMPLATES) {
+      const card = document.createElement('div');
+      card.className = 'tpl-item';
+      const info = document.createElement('div');
+      info.className = 'tpl-info';
+      const name = document.createElement('div');
+      name.className = 'tpl-name';
+      name.textContent = zh ? starter.nameZh : starter.nameEn;
+      const meta = document.createElement('div');
+      meta.className = 'tpl-meta';
+      meta.textContent = starter.trip.days + ' ' + ui.daysUnit + ' · ' + climateLabel(starter.trip.climate, ui);
+      info.append(name, meta);
+
+      const acts = document.createElement('div');
+      acts.className = 'tpl-actions';
+      const loadBtn = document.createElement('button');
+      loadBtn.type = 'button';
+      loadBtn.className = 'tpl-load';
+      loadBtn.textContent = ui.loadBtn;
+      loadBtn.onclick = () => {
+        const snap = captureSnapshot();
+        state = buildStarterState(starter, activeShellLang());
+        state.unit = snap.state.unit;
+        editingItemId = null;
+        persistState();
+        setMobileTab('list');
+        renderAll();
+        showToast(ui.toastTemplateLoaded, makeUndoRestore(snap));
+      };
+      acts.append(loadBtn);
+      card.append(info, acts);
+      starterBox.append(card);
+    }
+  }
+
+  function renderAll() {
+    renderPlanControls();
+    renderSummary();
+    renderFilterBar();
+    renderChecklist();
+    renderTemplates();
+  }
+
+  // Mobile tabs
+  function setMobileTab(tab) {
+    mobileTab = ['list', 'plan', 'templates'].includes(tab) ? tab : 'list';
+    document.querySelector('.workspace').dataset.mobileTab = mobileTab;
+    const mapping = [
+      ['tabList', 'list'],
+      ['tabPlan', 'plan'],
+      ['tabTemplates', 'templates']
+    ];
+    for (const [id, key] of mapping) {
+      const active = mobileTab === key;
+      el(id).classList.toggle('active', active);
+      el(id).setAttribute('aria-selected', String(active));
+    }
+  }
+  el('tabList').onclick = () => setMobileTab('list');
+  el('tabPlan').onclick = () => setMobileTab('plan');
+  el('tabTemplates').onclick = () => setMobileTab('templates');
+  el('quickEditTrip').onclick = () => setMobileTab('plan');
+
+  // Plan inputs wiring
+  el('tripName').oninput = () => {
+    state.trip.title = el('tripName').value.slice(0, 80);
+    state.trip.titleCustomized = true;
+    state.trip.starterId = '';
+    persistState();
+    el('activeTripTitle').textContent = state.trip.title || activeUi().appName;
+  };
+  el('tripDays').onchange = () => {
+    state.trip.days = clampInt(el('tripDays').value, 1, 30, state.trip.days);
+    persistState();
+    renderPlanControls();
+    renderSummary();
+  };
+  el('daysMinus').onclick = () => {
+    state.trip.days = Math.max(1, state.trip.days - 1);
+    persistState();
+    renderPlanControls();
+    renderSummary();
+  };
+  el('daysPlus').onclick = () => {
+    state.trip.days = Math.min(30, state.trip.days + 1);
+    persistState();
+    renderPlanControls();
+    renderSummary();
+  };
+  el('optRain').onclick = () => {
+    state.trip.rain = !state.trip.rain;
+    persistState();
+    renderPlanControls();
+    renderSummary();
+  };
+  el('optLaundry').onclick = () => {
+    state.trip.laundry = !state.trip.laundry;
+    persistState();
+    renderPlanControls();
+    renderSummary();
+  };
+  el('optIntl').onclick = () => {
+    state.trip.intl = !state.trip.intl;
+    persistState();
+    renderPlanControls();
+    renderSummary();
+  };
+  el('unitKg').onclick = () => {
+    state.unit = 'kg';
+    persistState();
+    renderAll();
+  };
+  el('unitLb').onclick = () => {
+    state.unit = 'lb';
+    persistState();
+    renderAll();
+  };
+  el('bagLimitInput').onchange = () => {
+    state.trip.bagLimitG = limitInputToGrams(el('bagLimitInput').value);
+    persistState();
+    renderPlanControls();
+    renderSummary();
+  };
+
+  el('generateBtn').onclick = () => {
+    const snap = captureSnapshot();
+    const keptCustom = state.items.filter(item => item.custom);
+    const fresh = generatePackingItems(state.trip, activeShellLang()).map(item => ({
+      ...item,
+      nameCustomized: false,
+      noteCustomized: false
+    }));
+    state.items = [...fresh, ...keptCustom];
+    state.filter = 'all';
+    state.collapsed = {};
+    editingItemId = null;
+    persistState();
+    setMobileTab('list');
+    renderAll();
+    showToast(activeUi().toastGenerated, makeUndoRestore(snap));
+  };
+
+  // Search & quick add
+  el('searchInput').oninput = () => {
+    searchQuery = el('searchInput').value.trim();
+    el('clearSearchBtn').hidden = !searchQuery;
+    renderChecklist();
+  };
+  el('clearSearchBtn').onclick = () => {
+    searchQuery = '';
+    el('searchInput').value = '';
+    el('clearSearchBtn').hidden = true;
+    renderChecklist();
+  };
+  el('newItemCarry').onclick = () => {
+    newItemCarryOn = !newItemCarryOn;
+    el('newItemCarry').setAttribute('aria-pressed', String(newItemCarryOn));
+  };
+  el('addItemForm').onsubmit = event => {
+    event.preventDefault();
+    const ui = activeUi();
+    const name = cleanStr(el('newItemName').value, 80);
+    if (!name) {
+      showToast(ui.toastEmptyName);
+      el('newItemName').focus();
+      return;
+    }
+    const category = PACK_CATEGORIES.includes(el('newItemCat').value) ? el('newItemCat').value : 'custom';
+    const weightG = clampInt(unitToGrams(el('newItemWeight').value), 0, 50000, 0);
+    const qty = clampInt(el('newItemQty').value, 1, 99, 1);
+    state.items.push({
+      id: uid('custom'),
+      ruleId: '',
+      name,
+      nameCustomized: true,
+      category,
+      qty,
+      weightG,
+      checked: false,
+      carryOn: newItemCarryOn,
+      note: '',
+      noteCustomized: false,
+      custom: true
+    });
+    state.collapsed[category] = false;
+    el('newItemName').value = '';
+    el('newItemWeight').value = '';
+    el('newItemQty').value = '1';
+    persistState();
+    renderSummary();
+    renderChecklist();
+    showToast(ui.toastItemAdded);
+  };
+
+  // Bulk actions
+  el('checkAllBtn').onclick = () => {
+    const snap = captureSnapshot();
+    for (const item of state.items) item.checked = true;
+    persistState();
+    renderSummary();
+    renderChecklist();
+    showToast(activeUi().toastCheckedAll, makeUndoRestore(snap));
+  };
+  el('uncheckAllBtn').onclick = () => {
+    const snap = captureSnapshot();
+    for (const item of state.items) item.checked = false;
+    persistState();
+    renderSummary();
+    renderChecklist();
+    showToast(activeUi().toastUncheckedAll, makeUndoRestore(snap));
+  };
+  el('resetSampleBtn').onclick = () => {
+    const snap = captureSnapshot();
+    state = buildStarterState(PACK_STARTER_TEMPLATES[0], activeShellLang());
+    state.unit = snap.state.unit;
+    editingItemId = null;
+    persistState();
+    renderAll();
+    showToast(activeUi().toastResetSample, makeUndoRestore(snap));
+  };
+
+  function buildShareText() {
+    const ui = activeUi();
+    const totalG = state.items.reduce((s, i) => s + i.weightG * i.qty, 0);
+    const packedCount = state.items.filter(i => i.checked).length;
+    const lines = [
+      ui.shareHeader + ' — ' + state.trip.title,
+      state.trip.days + ' ' + ui.daysUnit + ' · ' + climateLabel(state.trip.climate, ui) +
+        ' · ' + packedCount + '/' + state.items.length + ' · ' +
+        formatMajorWeight(totalG) + ' / ' + formatMajorWeight(state.trip.bagLimitG),
+      ''
+    ];
+    for (const cat of PACK_CATEGORIES) {
+      const rows = state.items.filter(i => i.category === cat);
+      if (!rows.length) continue;
+      lines.push('[' + catLabel(cat, ui) + ']');
+      for (const item of rows) {
+        const mark = item.checked ? '[x]' : '[ ]';
+        const qty = item.qty > 1 ? ' ×' + item.qty : '';
+        const wt = item.weightG > 0 ? ' (' + formatItemWeight(item.weightG * item.qty) + ')' : '';
+        lines.push(mark + ' ' + item.name + qty + wt);
+      }
+      lines.push('');
+    }
+    return lines.join('\n').trim();
+  }
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {}
+    try {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
+  el('copyListBtn').onclick = async () => {
+    const ui = activeUi();
+    const ok = await copyText(buildShareText());
+    showToast(ok ? ui.toastCopied : ui.toastCopyFailed);
+  };
+  el('shareBtn').onclick = async () => {
+    const ui = activeUi();
+    const text = buildShareText();
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: state.trip.title, text });
+        showToast(ui.toastShared);
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    const ok = await copyText(text);
+    showToast(ok ? ui.toastCopied : ui.toastCopyFailed);
+  };
+
+  // Templates & JSON backup
+  el('saveTemplateForm').onsubmit = event => {
+    event.preventDefault();
+    const ui = activeUi();
+    const name = cleanStr(el('templateNameInput').value, 60) || cleanStr(state.trip.title, 60);
+    if (!name) {
+      showToast(ui.toastNeedTripName);
+      el('templateNameInput').focus();
+      return;
+    }
+    const tpl = {
+      id: uid('tpl'),
+      name,
+      unit: state.unit,
+      updatedAt: new Date().toISOString(),
+      trip: JSON.parse(JSON.stringify(state.trip)),
+      items: JSON.parse(JSON.stringify(state.items))
+    };
+    templates.unshift(tpl);
+    if (templates.length > 60) templates.length = 60;
+    el('templateNameInput').value = '';
+    persistTemplates();
+    renderTemplates();
+    showToast(ui.toastTemplateSaved);
+  };
+
+  el('exportBackupBtn').onclick = () => {
+    const stamp = new Date().toISOString().slice(0, 10);
+    downloadJsonFile('pack-list-backup-' + stamp + '.json', {
+      type: 'pack-list-backup',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      state,
+      templates
+    });
+    showToast(activeUi().toastBackupExported);
+  };
+
+  el('importBackupBtn').onclick = () => el('importFileInput').click();
+  el('importFileInput').onchange = async () => {
+    const input = el('importFileInput');
+    const file = input.files && input.files[0];
+    input.value = '';
+    if (!file) return;
+    const ui = activeUi();
+    try {
+      const text = await file.text();
+      if (text.length > 2 * 1024 * 1024) throw Error('Too large');
+      const data = JSON.parse(text);
+      if (data && data.type === 'pack-list-backup' && data.state) {
+        const cleanState = sanitizeState(data.state, activeShellLang());
+        if (!cleanState) throw Error('Invalid state');
+        const snap = captureSnapshot();
+        state = cleanState;
+        if (Array.isArray(data.templates)) {
+          templates = data.templates.slice(0, 60).map(t => sanitizeTemplate(t, activeShellLang())).filter(Boolean);
+        }
+        editingItemId = null;
+        persistState();
+        persistTemplates();
+        renderAll();
+        showToast(ui.toastImportedBackup, makeUndoRestore(snap));
+        return;
+      }
+      const candidate = data && data.type === 'pack-list-template' ? data.template : data;
+      const tpl = sanitizeTemplate(candidate, activeShellLang());
+      if (!tpl) throw Error('Invalid template');
+      const snap = captureSnapshot();
+      templates.unshift(tpl);
+      if (templates.length > 60) templates.length = 60;
+      state = {
+        schema: 1,
+        unit: tpl.unit || state.unit,
+        trip: sanitizeTrip({ ...tpl.trip, title: tpl.name, titleCustomized: true, starterId: '' }, activeShellLang()),
+        items: tpl.items.map(item => ({ ...item, id: uid('item') })),
+        collapsed: {},
+        filter: 'all'
+      };
+      editingItemId = null;
+      persistState();
+      persistTemplates();
+      setMobileTab('list');
+      renderAll();
+      showToast(ui.toastImportedTemplate, makeUndoRestore(snap));
+    } catch {
+      showToast(ui.toastImportFailed);
+    }
+  };
+
+  // Help dialog
+  const dialog = document.querySelector('dialog');
+  el('help').onclick = () => dialog.showModal();
+  el('openInstallHelp').onclick = () => dialog.showModal();
+
+  // Boot
+  applyTranslations();
+  renderAll();
+})();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'pack-list-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>

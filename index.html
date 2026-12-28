@@ -49,7 +49,6 @@
         </div>
       </div>
       <div class="header-actions">
-        <select id="language" aria-label="Language"></select>
         <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
@@ -146,7 +145,7 @@
             <div class="bag-presets" id="bagPresets"></div>
             <div class="custom-limit-row">
               <span class="small-label" data-i18n="customLimitLabel">Custom limit</span>
-              <input id="bagLimitInput" type="number" min="1" max="100" step="0.5" inputmode="decimal" value="7">
+              <input id="bagLimitInput" type="number" min="0.5" max="100" step="0.001" inputmode="decimal" value="7">
               <span id="bagLimitUnit" class="small-unit">kg</span>
             </div>
           </div>
@@ -253,24 +252,27 @@
             </div>
           </div>
 
-          <form id="addItemForm" class="add-item-form">
-            <input id="newItemName" type="text" maxlength="80" autocomplete="off" placeholder="Quick add item" class="add-name">
-            <select id="newItemCat" aria-label="Category"></select>
-            <div class="add-num-group">
-              <input id="newItemWeight" type="number" min="0" max="50000" step="10" inputmode="numeric" placeholder="g" class="add-wt" aria-label="Unit weight">
-              <span id="newItemUnitLabel" class="add-unit">g</span>
-            </div>
-            <input id="newItemQty" type="number" min="1" max="99" step="1" inputmode="numeric" value="1" class="add-qty" aria-label="Quantity">
-            <button id="newItemCarry" type="button" class="toggle-chip compact" aria-pressed="true" data-i18n="addItemCarryOn">Carry-on</button>
-            <button type="submit" class="btn-primary compact-primary" data-i18n="addItemBtn">Add</button>
-          </form>
+          <details id="itemActions">
+            <summary><span data-i18n="addItemBtn">Add</span> · <span data-i18n="copyBtn">Copy text</span></summary>
+            <form id="addItemForm" class="add-item-form">
+              <input id="newItemName" type="text" maxlength="80" autocomplete="off" placeholder="Quick add item" class="add-name">
+              <select id="newItemCat" aria-label="Category"></select>
+              <div class="add-num-group">
+                <input id="newItemWeight" type="number" min="0" max="50000" step="1" inputmode="numeric" placeholder="g" class="add-wt" aria-label="Unit weight">
+                <span id="newItemUnitLabel" class="add-unit">g</span>
+              </div>
+              <input id="newItemQty" type="number" min="1" max="99" step="1" inputmode="numeric" value="1" class="add-qty" aria-label="Quantity">
+              <button id="newItemCarry" type="button" class="toggle-chip compact" aria-pressed="true" data-i18n="addItemCarryOn">Carry-on</button>
+              <button type="submit" class="btn-primary compact-primary" data-i18n="addItemBtn">Add</button>
+            </form>
 
-          <div class="bulk-row">
-            <button id="copyListBtn" type="button" class="ghost-btn" data-i18n="copyBtn">Copy text</button>
-            <button id="checkAllBtn" type="button" class="ghost-btn" data-i18n="checkAll">Check all</button>
-            <button id="uncheckAllBtn" type="button" class="ghost-btn" data-i18n="uncheckAll">Uncheck all</button>
-            <button id="resetSampleBtn" type="button" class="ghost-btn" data-i18n="resetSample">Load sample</button>
-          </div>
+            <div class="bulk-row">
+              <button id="copyListBtn" type="button" class="ghost-btn" data-i18n="copyBtn">Copy text</button>
+              <button id="checkAllBtn" type="button" class="ghost-btn" data-i18n="checkAll">Check all</button>
+              <button id="uncheckAllBtn" type="button" class="ghost-btn" data-i18n="uncheckAll">Uncheck all</button>
+              <button id="resetSampleBtn" type="button" class="ghost-btn" data-i18n="resetSample">Load sample</button>
+            </div>
+          </details>
         </div>
 
         <div id="checklistContainer" class="checklist-container"></div>
@@ -284,6 +286,7 @@
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" class="icon-btn" aria-label="Close">×</button>
     </form>
+      <select id="language" aria-label="Language"></select>
     <p class="beta-callout" data-i18n="betaNote">Beta build: packing checklist &amp; generator are in English and Traditional Chinese. Full 18-language catalog will follow in v1.</p>
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
@@ -309,7 +312,8 @@
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=pack-list&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps</a>
+          <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=pack-list&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
       </div>
     </footer>
@@ -319,5 +323,13 @@
     <span id="toastText"></span>
     <button id="toastUndoBtn" type="button" class="toast-undo" hidden>Undo</button>
   </div>
+  <dialog id="storageConflict" aria-labelledby="changeQuestion">
+    <form method="dialog">
+      <h2 id="changeQuestion"></h2>
+      <p id="changeField" dir="auto"></p>
+      <button type="submit" value="other" id="keepStored" autofocus></button>
+      <button type="submit" value="mine" id="keepMine"></button>
+    </form>
+  </dialog>
 </body>
 </html>
