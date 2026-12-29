@@ -277,7 +277,15 @@
   // Compare only fields this tab actually edited. IDs distinguish equal prices
   // and equal names. A row removed elsewhere stays removed on unrelated saves.
   function mergeChanges(base, edited, latest, decide) {
-    const equal = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+    // Imported and generated rows can have identical fields in a different order.
+    function equal(a, b) {
+      if (a === b) return true;
+      if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+      if (Array.isArray(a) !== Array.isArray(b)) return false;
+      const keys = Object.keys(a);
+      return keys.length === Object.keys(b).length &&
+        keys.every(key => Object.hasOwn(b, key) && equal(a[key], b[key]));
+    }
     function merge(a, b, c, path) {
       if (equal(a,b) || equal(b,c)) return c;
       if (equal(a,c)) return b;

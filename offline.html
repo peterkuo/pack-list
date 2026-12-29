@@ -1157,6 +1157,10 @@ dialog #language { width: auto; max-width: 100%; min-height: 44px; margin: 8px 0
   .metric-denom { font-size: .81rem; }
   .toolbar-card { gap: 6px; }
 }
+
+/* Keep the small bag badge, with space for a 44px touch area. */
+.badge-btn { position: relative; min-width: 46px; margin-block: 10px; }
+.badge-btn::after { content: ''; position: absolute; inset: calc(50% - 22px) -1px; }
 </style>
 </head>
 <body>
@@ -1463,7 +1467,7 @@ SOFTWARE.</pre></details>
     </form>
   </dialog>
 <script>
-const RELEASE = 'v002';
+const RELEASE = 'v003';
 </script>
 <script>
 'use strict';
@@ -2908,7 +2912,15 @@ if (typeof module !== 'undefined') {
   // Compare only fields this tab actually edited. IDs distinguish equal prices
   // and equal names. A row removed elsewhere stays removed on unrelated saves.
   function mergeChanges(base, edited, latest, decide) {
-    const equal = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+    // Imported and generated rows can have identical fields in a different order.
+    function equal(a, b) {
+      if (a === b) return true;
+      if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+      if (Array.isArray(a) !== Array.isArray(b)) return false;
+      const keys = Object.keys(a);
+      return keys.length === Object.keys(b).length &&
+        keys.every(key => Object.hasOwn(b, key) && equal(a[key], b[key]));
+    }
     function merge(a, b, c, path) {
       if (equal(a,b) || equal(b,c)) return c;
       if (equal(a,c)) return b;

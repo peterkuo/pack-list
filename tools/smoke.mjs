@@ -2,7 +2,6 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { extname } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { isAllowedPreviewFile } from './preview.mjs';
 
 const types = {
@@ -44,6 +43,9 @@ async function checkRemoteUrl(baseUrl) {
 
 async function attachListenerTracker(page) {
   await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined });
+    window.__testCopies = [];
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => { window.__testCopies.push(text); } } });
     window.__smokeWired = new WeakSet();
     const orig = EventTarget.prototype.addEventListener;
     EventTarget.prototype.addEventListener = function (type, listener, options) {
@@ -56,14 +58,50 @@ async function attachListenerTracker(page) {
 }
 
 async function checkVisibilityAndReachability(page, failures, vpName) {
-  const issues = await page.evaluate(isMobile => {
+  // A closed disclosure can still give its descendants layout rectangles.
+  // Test visible controls first, then reach each panel through its own summary.
+  async function inspect(scope) {
+    const panels = await scope.locator('details').all();
+    for (const panel of panels) {
+      if (await panel.evaluate(el => el.open)) continue;
+      const summary = panel.locator(':scope > summary').first();
+      if (!await summary.isVisible()) continue;
+      if (!await panel.locator('button, select, input:not([type="hidden"]), a[href]').count()) continue;
+      await summary.click({ timeout: 4000 });
+      if (!await panel.evaluate(el => el.open)) {
+        failures.push('[' + vpName + '] disclosure did not open');
+        continue;
+      }
+      try {
+        await checkExposedControls(page, failures, vpName, panel);
+        await inspect(panel);
+      } finally {
+        if (await panel.evaluate(el => el.open)) await summary.click({ timeout: 4000 });
+      }
+    }
+  }
+  await checkExposedControls(page, failures, vpName, page.locator('html'));
+  await inspect(page);
+  await page.evaluate(() => window.scrollTo(0, 0));
+}
+
+async function checkExposedControls(page, failures, vpName, scope) {
+  const issues = await scope.evaluate((root, isMobile) => {
     const out = [];
-    const controls = [...document.querySelectorAll('button, select, input:not([type="hidden"]), a[href]')];
+    const controls = [...root.querySelectorAll('button, select, input:not([type="hidden"]), a[href]')];
     for (const el of controls) {
       if (el.disabled || el.hasAttribute('data-smoke-skip')) continue;
       const style = getComputedStyle(el);
       if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') continue;
       if (el.closest('dialog:not([open])')) continue;
+      let concealed = false;
+      for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+        if (parent.matches('details:not([open])') && !parent.querySelector(':scope > summary')?.contains(el)) {
+          concealed = true;
+          break;
+        }
+      }
+      if (concealed) continue;
       const initialRect = el.getBoundingClientRect();
       if (initialRect.width === 0 && initialRect.height === 0) continue;
 
@@ -107,6 +145,10 @@ async function checkVisibilityAndReachability(page, failures, vpName) {
 
       // Minimum touch target check on mobile for buttons
       if (isMobile && el.tagName === 'BUTTON' && (rect.width < 36 || rect.height < 36)) {
+        // Accept compact visuals only when the 44px target belongs to this control.
+        const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+        const reaches = (dx, dy) => el.contains(document.elementFromPoint(x + dx, y + dy));
+        if (reaches(0, 0) && [-21.5, 21.5].every(d => reaches(d, 0) && reaches(0, d))) continue;
         out.push(`TINY CONTROL ${label}: ${Math.round(rect.width)}x${Math.round(rect.height)}px (< 36px on mobile)`);
       }
     }
@@ -125,11 +167,54 @@ async function checkVisibilityAndReachability(page, failures, vpName) {
   for (const msg of issues) failures.push(`[${vpName}] ${msg}`);
 }
 
+async function checkList(page, failures, label) {
+  // Rows are rebuilt after each action. Exercise each shared handler on one fixture row.
+  const rows = page.locator('.item-row');
+  const first = rows.first();
+  const click = async target => {
+    await target.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await target.click({ timeout: 5500 });
+  };
+  await click(page.locator('#resetSampleBtn'));
+  await page.locator('#toast').waitFor({state:'hidden', timeout:6500});
+  const n = await rows.count();
+  if (!n) throw Error(label + ': no sample rows');
+  const header = page.locator('.cat-head').first();
+  const expanded = await header.getAttribute('aria-expanded');
+  await click(header);
+  if (expanded === await header.getAttribute('aria-expanded')) failures.push(label + ': category did not toggle');
+  await click(header);
+  for (const selector of ['.check-btn', '.badge-btn']) {
+    const button = first.locator(selector);
+    const state = await button.evaluate(el => el.getAttribute('aria-pressed') ?? el.textContent);
+    await click(button);
+    if (state === await button.evaluate(el => el.getAttribute('aria-pressed') ?? el.textContent)) failures.push(label + ': toggle ' + selector);
+    await click(button);
+  }
+  const qty = first.locator('.qty-val');
+  const value = Number(await qty.textContent());
+  await click(first.locator('.qty-btn').last());
+  if (Number(await qty.textContent()) !== value + 1) failures.push(label + ': increment');
+  await click(first.locator('.qty-btn').first());
+  if (Number(await qty.textContent()) !== value) failures.push(label + ': decrement');
+  const edit = first.locator('.row-icon-btn:not(.del)');
+  await click(edit);
+  await click(first.locator('.editor-actions .btn-secondary'));
+  await click(edit);
+  await click(first.locator('.editor-actions .btn-primary'));
+  await first.locator('.item-editor').waitFor({ state: 'hidden', timeout: 3000 });
+  await click(first.locator('.del'));
+  if (await rows.count() !== n - 1) failures.push(label + ': delete');
+  await click(page.locator('#toast button:visible').first());
+  if (await rows.count() !== n) failures.push(label + ': undo');
+  return 14;
+}
+
 async function checkVisibleButtonsLiveness(page, failures, label = 'liveness') {
-  const count = await page.locator('button:visible:not([disabled]):not([data-smoke-skip])').count();
-  let checked = 0;
+  const count = await page.locator('button:visible:not([disabled]):not([data-smoke-skip]):not(.cat-head):not(.item-row button):not(#toast button)').count();
+  let checked = await checkList(page, failures, label);
   for (let i = 0; i < count; i++) {
-    const btn = page.locator('button:visible:not([disabled]):not([data-smoke-skip])').nth(i);
+    const btn = page.locator('button:visible:not([disabled]):not([data-smoke-skip]):not(.cat-head):not(.item-row button):not(#toast button)').nth(i);
     if (!(await btn.isVisible().catch(() => false))) continue;
     const info = await btn.evaluate(el => ({
       id: el.id || '',
@@ -148,11 +233,24 @@ async function checkVisibleButtonsLiveness(page, failures, label = 'liveness') {
       storage: (() => { try { return JSON.stringify(localStorage); } catch { return ''; } })()
     }));
     try {
+      // Scroll first. Wait only if a temporary notification intercepts this button.
+      const covered = await btn.evaluate(el => {
+        el.scrollIntoView({ block: 'center', behavior: 'instant' });
+        const r = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return !el.closest('#toast') && !!hit?.closest('#toast');
+      });
+      if (covered) await page.locator('#toast').waitFor({ state: 'hidden', timeout: 6500 });
       await btn.click({ timeout: 2000 });
     } catch (err) {
-      failures.push(`[${label}] UNCLICKABLE button #${info.id} ("${info.text}"): ${err.message.split('\n')[0]}`);
+      throw err;
       continue;
     }
+    // Wait for the storage writer before the next command replaces the active list.
+    await page.evaluate(async () => {
+      if (navigator.locks) await Promise.race([new Promise(resolve => setTimeout(resolve, 500)), Promise.all(['pack-list.state', 'pack-list.templates'].map(key => navigator.locks.request(key, () => {})))]);
+    });
+    if(await page.locator('#storageConflict[open]').count()) throw Error('Unexpected storage conflict in isolated tab');
     const after = await page.evaluate(() => ({
       htmlLen: document.body.innerHTML.length,
       text: document.body.innerText,
@@ -182,6 +280,7 @@ async function checkExtremeLocales(page, failures) {
   for (const lang of ['de', 'ar']) {
     const hasOpt = await select.evaluate((el, code) => [...el.options].some(o => o.value === code), lang);
     if (!hasOpt) continue;
+    if (!await select.isVisible()) await page.locator('#help').click();
     await select.selectOption(lang);
     const { overflow, dir } = await page.evaluate(() => ({
       overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
@@ -265,12 +364,14 @@ async function runBrowserSmoke() {
     }
 
     const offlinePath = new URL('../offline.html', import.meta.url);
-    if (existsSync(offlinePath)) {
+    if (!existsSync(offlinePath)) failures.push('[offline] missing offline.html');
+    else {
       const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
       await attachListenerTracker(page);
       page.on('console', msg => { if (msg.type() === 'error') failures.push(`[offline] console.error: ${msg.text()}`); });
       page.on('pageerror', err => failures.push(`[offline] pageerror: ${err.message}`));
-      await page.goto(pathToFileURL(offlinePath).href, { waitUntil: 'load' });
+      await page.goto(offlinePath.href, { waitUntil: 'load' });
+      if (page.url() !== offlinePath.href) failures.push('[offline] unexpected document URL');
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
       if (overflow) failures.push('[offline] horizontal overflow detected');
       await checkVisibleButtonsLiveness(page, failures, 'offline-liveness');
